@@ -18,7 +18,7 @@
 
 ## Overview
 
-**GachaPoint Data Hub** is the central, open repository that powers the live data services in the [GachaPoint](https://github.com/MenshovAnton/GachaPoint) mobile app. It aggregates, validates, and serves verified game data:
+**GachaPoint Data Hub** is the central, open repository that powers the live data services in the [GachaPoint](https://github.com/GachaPoint/GachaPoint) mobile app. It aggregates, validates, and serves verified game data:
 - **Active & Livestream Promo Codes:** with automatic expiration countdowns and localized rewards.
 - **Game Entities Catalog:** complete rosters of characters, weapons, light cones, W-Engines, and companions with standard 50/50 pool classification and repository-relative image paths.
 - **Banner Schedules & Rerun Chronicle:** chronological patch archives and current/upcoming event wishes.

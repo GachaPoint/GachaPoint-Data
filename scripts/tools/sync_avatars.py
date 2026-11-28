@@ -16,7 +16,7 @@ from typing import Dict, Any, List
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CATALOG_PATH = os.path.join(BASE_DIR, "game_catalog.json")
 AVATARS_DIR = os.path.join(BASE_DIR, "avatars")
-REMOTE_BASE = "https://raw.githubusercontent.com/menshovanton/GachaPoint-Data/main/"
+REMOTE_BASE = "https://raw.githubusercontent.com/GachaPoint/GachaPoint-Data/main/"
 
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) GachaPointAssetSync/2.0"
 

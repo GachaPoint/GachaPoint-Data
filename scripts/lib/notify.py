@@ -100,7 +100,7 @@ def send_telegram_message(text: str, parse_mode: str = "HTML") -> bool:
 def notify_failure(summary: str, details: Optional[str] = None):
     """Sends a critical failure notification to Telegram."""
     server_url = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
-    repo = os.environ.get("GITHUB_REPOSITORY", "MenshovAnton/GachaPoint-Data")
+    repo = os.environ.get("GITHUB_REPOSITORY", "GachaPoint/GachaPoint-Data")
     run_id = os.environ.get("GITHUB_RUN_ID")
 
     link = f"{server_url}/{repo}/actions/runs/{run_id}" if run_id else f"{server_url}/{repo}"
@@ -165,7 +165,7 @@ def notify_code_review(items: list[dict]):
     }
 
     server_url = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
-    repo = os.environ.get("GITHUB_REPOSITORY", "MenshovAnton/GachaPoint-Data")
+    repo = os.environ.get("GITHUB_REPOSITORY", "GachaPoint/GachaPoint-Data")
     verify_url = f"{server_url}/{repo}/actions/workflows/verify-code.yml"
 
     msg = "🔎 <b>[GachaPoint: коды требуют проверки]</b>\n\n"

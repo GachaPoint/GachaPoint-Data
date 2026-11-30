@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-11-25T08:55:05Z",
+  "updated_at": "2026-11-30T14:01:13Z",
   "games": [
     {
       "game_type": 0,
@@ -5806,6 +5806,12 @@
       "game_type": 2,
       "patches": [
         {
+          "version": "3.4",
+          "title": "",
+          "start_date": "2026-11-30",
+          "end_date": "2027-01-12"
+        },
+        {
           "version": "3.3",
           "title": "Journey to the Sky",
           "start_date": "2026-10-21",
@@ -7044,9 +7050,9 @@
           "type": "CHARACTER",
           "version": "3.4",
           "phase": 1,
-          "start_date": "2026-12-02",
+          "start_date": "2026-11-30",
           "end_date": "2027-01-12",
-          "status": "ANNOUNCED",
+          "status": "CURRENT",
           "featured_five_stars_ru": [
             "Санбрингер"
           ],
@@ -7061,11 +7067,11 @@
             "Ben Bigger",
             "Luciana de Montefio"
           ],
-          "source_url": "https://api.ennead.cc/mihoyo/zenless/calendar",
-          "source_id": "ennead_zenless_3.4_1",
-          "source_type": "trusted_api",
+          "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/167503",
+          "source_id": "167503",
+          "source_type": "official",
           "verification_status": "verified",
-          "verified_at": "2026-11-21T13:04:47Z"
+          "verified_at": "2026-11-30T14:01:04Z"
         }
       ]
     },

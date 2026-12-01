@@ -1,10 +1,11 @@
 import unittest
 
-from scripts.parsers.fandom_parser import extract_source_url, parse_section_rows
+from scripts.parsers.fandom_parser import extract_source_url, parse_rewards_from_text, parse_section_rows
 from scripts.parsers.official_codes_parser import (
     discover_official_codes,
     verify_code,
 )
+from scripts.sync.sync_promocodes import apply_official_verification
 
 
 def source(game_type, text, url="https://www.hoyolab.com/article/1", source_id="1"):
@@ -55,6 +56,54 @@ class OfficialCodeVerificationTests(unittest.TestCase):
         self.assertIn("KEEPUPWITHMITYA", codes)
         self.assertIn("AHABLESSYOU", codes)
         self.assertNotIn("UPDATE", codes)
+
+    def test_ignores_unrelated_previous_sentence_rewards(self):
+        text = (
+            "Participate in events to get a total of Polychrome ×2,480 and more! "
+            "Redemption Code: ZZZHSRCOLLAB ▼YouTube ▼ Pre-Register for Version 3.4."
+        )
+        result = verify_code(2, "ZZZHSRCOLLAB", [source(2, text)])
+        self.assertEqual(result["status"], "ambiguous")
+        self.assertIsNone(result["rewards_description_en"])
+
+    def test_primary_currency_parses_thousands_separator(self):
+        desc_ru, desc_en, reward_types = parse_rewards_from_text("Polychrome ×2,480", 2)
+        self.assertEqual(desc_ru, "2 480 Полихромов")
+        self.assertEqual(desc_en, "2 480 Polychromes")
+        self.assertEqual(reward_types, ["POLYCHROME"])
+
+    def test_apply_official_verification_does_not_renotify_active_verified(self):
+        data = {
+            "codes": [{
+                "id": "scraped_2_zzzhsrcollab",
+                "game_type": 2,
+                "code": "ZZZHSRCOLLAB",
+                "rewards_description_ru": "50 Полихромов",
+                "rewards_description_en": "50 Polychromes",
+                "reward_types": ["POLYCHROME"],
+                "status": "ACTIVE",
+                "is_active": True,
+                "verification_status": "verified",
+                "source_type": "official",
+            }]
+        }
+        results = [{
+            "game_type": 2,
+            "code": "ZZZHSRCOLLAB",
+            "status": "verified",
+            "rewards_description_ru": "50 Полихромов",
+            "rewards_description_en": "50 Polychromes",
+            "reward_types": ["POLYCHROME"],
+            "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/167509",
+            "source_id": "167509",
+            "expiry_confidence": "unknown",
+            "expires_at": None,
+        }]
+        _, verified_new, review = apply_official_verification(
+            data, [], results, "2026-12-01T12:00:00Z"
+        )
+        self.assertEqual(verified_new, [])
+        self.assertEqual(review, [])
 
 
 class FandomSourceTests(unittest.TestCase):

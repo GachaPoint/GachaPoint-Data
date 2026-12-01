@@ -442,8 +442,8 @@
       "id": "scraped_2_zzzhsrcollab",
       "game_type": 2,
       "code": "ZZZHSRCOLLAB",
-      "rewards_description_ru": "2 Полихромов",
-      "rewards_description_en": "2 Polychromes",
+      "rewards_description_ru": "50 Полихромов",
+      "rewards_description_en": "50 Polychromes",
       "reward_types": [
         "POLYCHROME"
       ],

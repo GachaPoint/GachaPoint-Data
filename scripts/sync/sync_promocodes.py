@@ -339,9 +339,11 @@ def import_scraped_codes(data: dict, scraped_codes: List[Dict[str, Any]]) -> Tup
         key = (g_type, code_str)
         if key in existing_map:
             existing_item = existing_map[key]
+            if existing_item.get("source_type") == "manual_in_game":
+                continue
             if item.get("verification_status") == "verified":
                 for field in (
-                    "status", "is_active", "expires_at", "created_at", "is_stream",
+                    "status", "is_active", "expires_at", "is_stream",
                     "rewards_description_ru", "rewards_description_en", "reward_types",
                     "source_url", "source_type", "verified_at", "expiry_confidence",
                 ):
@@ -349,6 +351,8 @@ def import_scraped_codes(data: dict, scraped_codes: List[Dict[str, Any]]) -> Tup
                         if field == "expiry_confidence" and item.get(field) == "unknown" and (existing_item.get("expires_at") or item.get("expires_at")):
                             continue
                         existing_item[field] = item[field]
+                if not existing_item.get("created_at") and item.get("created_at"):
+                    existing_item["created_at"] = item["created_at"]
                 existing_item["verification_status"] = "verified"
             elif item.get("source_url") and not existing_item.get("source_url"):
                 existing_item["source_url"] = item["source_url"]
@@ -494,7 +498,13 @@ def apply_official_verification(
         status = result.get("status")
 
         if status == "verified":
-            item = published.get(key) or quarantine.pop(key, None)
+            existing_pub = published.get(key)
+            was_active_verified = bool(
+                existing_pub
+                and existing_pub.get("verification_status") == "verified"
+                and existing_pub.get("status") != "EXPIRED"
+            )
+            item = existing_pub or quarantine.pop(key, None)
             if item is None:
                 item = {
                     "id": f"official_{game_type}_{code.lower()}",
@@ -503,13 +513,14 @@ def apply_official_verification(
                     "created_at": now_iso,
                     "is_stream": False,
                 }
-            item["rewards_description_ru"] = result.get("rewards_description_ru")
-            item["rewards_description_en"] = result.get("rewards_description_en")
-            item["reward_types"] = result.get("reward_types") or []
+            if item.get("source_type") != "manual_in_game":
+                item["rewards_description_ru"] = result.get("rewards_description_ru")
+                item["rewards_description_en"] = result.get("rewards_description_en")
+                item["reward_types"] = result.get("reward_types") or []
+                item["source_type"] = "official"
+                item["source_url"] = result.get("source_url")
+                item["source_id"] = result.get("source_id") or ""
             item["verification_status"] = "verified"
-            item["source_type"] = "official"
-            item["source_url"] = result.get("source_url")
-            item["source_id"] = result.get("source_id") or ""
             item["verified_at"] = now_iso
             item["expiry_confidence"] = result.get("expiry_confidence") or "unknown"
             expires_at_str = result.get("expires_at")
@@ -522,12 +533,16 @@ def apply_official_verification(
             item.pop("last_checked_at", None)
             item.pop("last_notified_at", None)
             published[key] = item
-            if not is_already_expired:
+            if not is_already_expired and not was_active_verified:
                 verified_new.append(item)
-            print(f"[OfficialCodes] Verified {code} ({game_type}) via {result.get('source_url')}")
+                print(f"[OfficialCodes] Verified {code} ({game_type}) via {result.get('source_url')}")
             continue
 
-        item = quarantine.get(key) or published.get(key)
+        existing_pub = published.get(key)
+        if existing_pub and existing_pub.get("verification_status") == "verified":
+            continue
+
+        item = quarantine.get(key) or existing_pub
         if item is None:
             item = {
                 "id": f"official_{game_type}_{code.lower()}",

@@ -344,6 +344,23 @@ def _context(text: str, code: str, radius: int = 350) -> str:
     return text[start:end]
 
 
+def _reward_context(text: str, code: str) -> str:
+    match = _code_pattern(code).search(text)
+    if not match:
+        return ""
+    before = text[max(0, match.start() - 180):match.start()]
+    after = text[match.end():min(len(text), match.end() + 220)]
+    for sep in ("\n", "▼", "! ", ". "):
+        idx = before.rfind(sep)
+        if idx != -1:
+            before = before[idx + len(sep):]
+    for sep in ("\n", "▼", "! ", ". "):
+        idx = after.find(sep)
+        if idx != -1:
+            after = after[:idx]
+    return f"{before}{match.group(0)}{after}".strip()
+
+
 def extract_expiry(context: str) -> Tuple[Optional[str], str]:
     matches = EXPIRY_HINT_RE.findall(context or "")
     if not matches:
@@ -402,7 +419,8 @@ def verify_code(
         if not pattern.search(text):
             continue
         context = _context(text, clean_code)
-        desc_ru, desc_en, reward_types = _rewards(context, game_type)
+        reward_ctx = _reward_context(text, clean_code)
+        desc_ru, desc_en, reward_types = _rewards(reward_ctx, game_type)
         if desc_ru and desc_en:
             best = {
                 "source": source,

@@ -181,19 +181,21 @@ def parse_rewards_from_text(row_text: str, game_type: int) -> Tuple[Optional[str
 
     # 1. Primary currency: Primogems / Stellar Jade / Polychromes / Crystals
     prim_names = r"(?:Primogem|Stellar Jade|Polychrome|Crystal)s?|Камн[а-яё]* Истока|Зв[её]здн[а-яё]* нефрит[а-яё]*|Полихром[а-яё]*|Кристалл[а-яё]*"
-    prim_match = re.search(rf'(?:{prim_names})\s*(?:x|\*|×)\s*(\d+)', row_text, re.IGNORECASE)
+    prim_match = re.search(rf'(?:{prim_names})\s*(?:x|\*|×)\s*([\d,]+)', row_text, re.IGNORECASE)
     if not prim_match:
-        prim_match = re.search(rf'(?:x|\*|×)?\s*(\d+)\s*(?:x|\*|×)?\s*(?:\[\[)?(?:{prim_names})', row_text, re.IGNORECASE)
+        prim_match = re.search(rf'(?:x|\*|×)?\s*([\d,]+)\s*(?:x|\*|×)?\s*(?:\[\[)?(?:{prim_names})', row_text, re.IGNORECASE)
     if not prim_match:
-        prim_match = re.search(r'{{(?:Item\|)?(?:Primogem|Stellar Jade|Polychrome|Crystal)[^}]*?(?:quantity|x|count)\s*=\s*(\d+)', row_text, re.IGNORECASE)
+        prim_match = re.search(r'{{(?:Item\|)?(?:Primogem|Stellar Jade|Polychrome|Crystal)[^}]*?(?:quantity|x|count)\s*=\s*([\d,]+)', row_text, re.IGNORECASE)
     if not prim_match:
-        prim_match = re.search(r'{{Item\|(?:Primogem|Stellar Jade|Polychrome|Crystal)\|(\d+)', row_text, re.IGNORECASE)
+        prim_match = re.search(r'{{Item\|(?:Primogem|Stellar Jade|Polychrome|Crystal)\|([\d,]+)', row_text, re.IGNORECASE)
 
     if prim_match:
-        amount = prim_match.group(1)
-        reward_types.append(config["primary_reward"])
-        ru_parts.append(f"{amount} {config['primary_name_ru']}")
-        en_parts.append(f"{amount} {config['primary_name_en']}")
+        raw_amount = prim_match.group(1).replace(",", "").strip()
+        if raw_amount.isdigit():
+            amount = f"{int(raw_amount):,}".replace(",", " ") if int(raw_amount) >= 1000 else raw_amount
+            reward_types.append(config["primary_reward"])
+            ru_parts.append(f"{amount} {config['primary_name_ru']}")
+            en_parts.append(f"{amount} {config['primary_name_en']}")
 
     # 2. Secondary currency: Mora / Credits / Dennies / Coins
     sec_names = r"(?:Mora|Credit|Dennie|Denny|Coin)s?|Мор[аы]|Кредит[а-яё]*|Денни|Монет[а-яё]*"

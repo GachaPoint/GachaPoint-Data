@@ -6232,14 +6232,16 @@
           ]
         },
         {
-          "name_ru": "Upon the First Echo of 'Aha'",
+          "name_ru": "Когда раздаётся первое «аха»",
           "name_en": "Upon the First Echo of 'Aha'",
           "rarity": "5★",
           "type": "WEAPON",
           "is_standard": false,
           "icon_path": "",
           "aliases": [
-            "Upon the First Echo of 'Aha'"
+            "Upon the First Echo of 'Aha'",
+            "Когда раздаётся первое «аха»",
+            "Upon the First Echo of \"Aha\""
           ]
         }
       ]
@@ -10381,23 +10383,25 @@
           ]
         },
         {
-          "name_ru": "Blue Thunder Shuttle EX19",
+          "name_ru": "Сизый челнок EX19",
           "name_en": "Blue Thunder Shuttle EX19",
           "rarity": "A",
           "type": "WEAPON",
           "is_standard": false,
           "aliases": [
-            "Blue Thunder Shuttle EX19"
+            "Blue Thunder Shuttle EX19",
+            "Сизый челнок EX19"
           ]
         },
         {
-          "name_ru": "Blue Thunder Shuttle: Protocol One",
+          "name_ru": "Сизый челнок: Первый протокол",
           "name_en": "Blue Thunder Shuttle: Protocol One",
           "rarity": "S",
           "type": "WEAPON",
           "is_standard": false,
           "aliases": [
-            "Blue Thunder Shuttle: Protocol One"
+            "Blue Thunder Shuttle: Protocol One",
+            "Сизый челнок: Первый протокол"
           ]
         },
         {
@@ -10648,23 +10652,25 @@
           ]
         },
         {
-          "name_ru": "Dawnlight of Qilin",
+          "name_ru": "Свет цилиня в мрачной ночи",
           "name_en": "Dawnlight of Qilin",
           "rarity": "A",
           "type": "WEAPON",
           "is_standard": false,
           "aliases": [
-            "Dawnlight of Qilin"
+            "Dawnlight of Qilin",
+            "Свет цилиня в мрачной ночи"
           ]
         },
         {
-          "name_ru": "Dawnlight of Qilin: Peaceful Age",
+          "name_ru": "Свет цилиня в мрачной ночи: благополучное время",
           "name_en": "Dawnlight of Qilin: Peaceful Age",
           "rarity": "S",
           "type": "WEAPON",
           "is_standard": false,
           "aliases": [
-            "Dawnlight of Qilin: Peaceful Age"
+            "Dawnlight of Qilin: Peaceful Age",
+            "Свет цилиня в мрачной ночи: благополучное время"
           ]
         },
         {
@@ -11754,23 +11760,25 @@
           ]
         },
         {
-          "name_ru": "Pact of Companionship",
+          "name_ru": "Наша клятва",
           "name_en": "Pact of Companionship",
           "rarity": "A",
           "type": "WEAPON",
           "is_standard": false,
           "aliases": [
-            "Pact of Companionship"
+            "Pact of Companionship",
+            "Наша клятва"
           ]
         },
         {
-          "name_ru": "Pact of Companionship: Evermore",
+          "name_ru": "Наша клятва: вечность",
           "name_en": "Pact of Companionship: Evermore",
           "rarity": "S",
           "type": "WEAPON",
           "is_standard": false,
           "aliases": [
-            "Pact of Companionship: Evermore"
+            "Pact of Companionship: Evermore",
+            "Наша клятва: вечность"
           ]
         },
         {

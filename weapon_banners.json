@@ -5782,7 +5782,7 @@
           "end_date": "2026-12-02",
           "status": "CURRENT",
           "featured_five_stars_ru": [
-            "Upon the First Echo of 'Aha'",
+            "Когда раздаётся первое «аха»",
             "Добро пожаловать в космический город",
             "Зачарованные царством огоньков",
             "Когда она решилась увидеть"
@@ -5818,7 +5818,7 @@
           "end_date": "2026-12-22",
           "status": "ANNOUNCED",
           "featured_five_stars_ru": [
-            "Upon the First Echo of 'Aha'",
+            "Когда раздаётся первое «аха»",
             "Вдоль уходящего берега",
             "Ярче солнца",
             "До заката"
@@ -6609,7 +6609,7 @@
           "end_date": "2026-06-16",
           "status": "EXPIRED",
           "featured_five_stars_ru": [
-            "Starlight Rider Faceplate",
+            "Звёздное забрало",
             "Свирепое пламя"
           ],
           "featured_five_stars_en": [
@@ -6821,12 +6821,12 @@
           "type": "WEAPON",
           "version": "3.4",
           "phase": 1,
-          "start_date": "2026-11-30",
+          "start_date": "2026-12-02",
           "end_date": "2027-01-12",
           "status": "CURRENT",
           "featured_five_stars_ru": [
-            "Dragonfire Mirage",
-            "Iridescent Starsong"
+            "Огнедышащий мираж",
+            "Звёздные переливы"
           ],
           "featured_five_stars_en": [
             "Dragonfire Mirage",

@@ -7763,14 +7763,15 @@
           ]
         },
         {
-          "name_ru": "Starlight Rider Faceplate",
+          "name_ru": "Звёздное забрало",
           "name_en": "Starlight Rider Faceplate",
           "rarity": "S",
           "type": "WEAPON",
           "is_standard": false,
           "icon_path": "avatars/2/weapons/starlight_rider_faceplate.png",
           "aliases": [
-            "Starlight Rider Faceplate"
+            "Starlight Rider Faceplate",
+            "Звёздное забрало"
           ]
         },
         {
@@ -8339,25 +8340,27 @@
           ]
         },
         {
-          "name_ru": "Dragonfire Mirage",
+          "name_ru": "Огнедышащий мираж",
           "name_en": "Dragonfire Mirage",
           "rarity": "S",
           "type": "WEAPON",
           "is_standard": false,
           "icon_path": "",
           "aliases": [
-            "Dragonfire Mirage"
+            "Dragonfire Mirage",
+            "Огнедышащий мираж"
           ]
         },
         {
-          "name_ru": "Iridescent Starsong",
+          "name_ru": "Звёздные переливы",
           "name_en": "Iridescent Starsong",
           "rarity": "S",
           "type": "WEAPON",
           "is_standard": false,
           "icon_path": "",
           "aliases": [
-            "Iridescent Starsong"
+            "Iridescent Starsong",
+            "Звёздные переливы"
           ]
         }
       ]

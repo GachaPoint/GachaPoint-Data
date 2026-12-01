@@ -3,10 +3,13 @@ import unittest
 from scripts.parsers.fandom_parser import parse_rewards_from_text, parse_section_rows
 from scripts.parsers.official_banners_parser import (
     GS_CHAR_RE,
+    GS_WEAPON_RE,
     HSR_DATE_RANGE_RE,
     HSR_FIVE_RU_RE,
     HSR_FOUR_RU_BLOCK_RE,
+    HSR_LC_RE,
     HSR_NAME_RU_RE,
+    ZZZ_WENGINE_RE,
     extract_hoyolab_text,
     extract_zzz_four_agents,
     make_banner,
@@ -323,6 +326,34 @@ class BannerMergeTests(unittest.TestCase):
             banner["featured_five_stars_ru"],
             ["Эон ★ Аха", "Серебряный Волк LV.999", "Спаркси", "Яо Гуан"]
         )
+
+    def test_weapon_banner_regexes_and_make_banner(self):
+        gs_text = "Lightbearing Moonshard (Sword) Golden Frostbound Oath (Bow) Sacrificial Sword (Sword)"
+        self.assertEqual(
+            [m[0].strip() for m in GS_WEAPON_RE.findall(gs_text)],
+            ["Lightbearing Moonshard", "Golden Frostbound Oath", "Sacrificial Sword"],
+        )
+        hsr_text = '"Upon the First Echo of \'Aha\' (Elation)" and "Welcome to the Cosmic City (Elation),"'
+        self.assertEqual(len(HSR_LC_RE.findall(hsr_text)), 2)
+        zzz_text = "limited S-Rank W-Engine Dragonfire Mirage (Armorer) is significantly boosted"
+        self.assertEqual(ZZZ_WENGINE_RE.findall(zzz_text), ["Dragonfire Mirage"])
+
+        lookup = {
+            0: {
+                normalize_name("Lightbearing Moonshard"): {"name_ru": "Лунный осколок", "name_en": "Lightbearing Moonshard"},
+                normalize_name("Sacrificial Sword"): {"name_ru": "Церемониальный меч", "name_en": "Sacrificial Sword"},
+            }
+        }
+        wb = make_banner(
+            0, "7.2", 2, "2026-11-24", "2026-12-15",
+            ["Lightbearing Moonshard"], ["Sacrificial Sword"],
+            "https://genshin.hoyoverse.com/en/news/detail/21982", "21982",
+            lookup, banner_type="WEAPON",
+        )
+        self.assertEqual(wb["id"], "genshin_weapon_7_2_2")
+        self.assertEqual(wb["type"], "WEAPON")
+        self.assertEqual(wb["featured_five_stars_ru"], ["Лунный осколок"])
+        self.assertEqual(wb["featured_four_stars_ru"], ["Церемониальный меч"])
 
 
 if __name__ == "__main__":

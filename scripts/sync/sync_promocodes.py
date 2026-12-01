@@ -1148,6 +1148,11 @@ def main():
         # 6. Banner announcements scraping & calendar moderation
         if os.path.exists(banners_file):
             banner_data = load_json(banners_file, {"schema_version": 1, "games": []})
+            weapon_banners_file = os.path.join(base_dir, "weapon_banners.json")
+            weapon_banner_data = load_json(
+                weapon_banners_file,
+                {"schema_version": 1, "games": [{"game_type": i, "banners": []} for i in range(4)]},
+            )
             existing_pending = load_json(
                 os.path.join(base_dir, "pending_banners.json"),
                 {"schema_version": 1, "banners": []},
@@ -1157,6 +1162,7 @@ def main():
                 for b in existing_pending
             }
             newly_added_banners = []
+            weapon_banners_list = []
 
             if not args.no_scrape:
                 try:
@@ -1169,6 +1175,7 @@ def main():
                             file=sys.stderr,
                         )
                     banners_list = list(official_data.get("banners", []))
+                    weapon_banners_list = list(official_data.get("weapon_banners", []))
                     try:
                         catalog_lookup = load_catalog_lookup(catalog_file)
                         ennead_banners = parse_ennead_banners(catalog_lookup, catalog_path=catalog_file)
@@ -1182,6 +1189,11 @@ def main():
                     merge_official_patches(banner_data, official_data.get("patches", {}))
                 except Exception as e:
                     print(f"[Warning] Banner parser failed: {e}", file=sys.stderr)
+
+            if weapon_banners_list:
+                import_scraped_banners(weapon_banner_data, weapon_banners_list)
+            weapon_banner_data = moderate_banners(weapon_banner_data)
+            save_json(weapon_banners_file, weapon_banner_data)
 
             banner_data = moderate_banners(banner_data)
             pending_banners = quarantine_unverified_banners(banner_data)

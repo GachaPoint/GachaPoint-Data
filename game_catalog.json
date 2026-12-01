@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-11-21T11:06:40Z",
+  "updated_at": "2026-12-01T14:13:50Z",
   "games": [
     {
       "game_type": 0,
@@ -6230,6 +6230,17 @@
             "Woof! Walk Time!",
             "Гав! Время прогулок!"
           ]
+        },
+        {
+          "name_ru": "Upon the First Echo of 'Aha'",
+          "name_en": "Upon the First Echo of 'Aha'",
+          "rarity": "5★",
+          "type": "WEAPON",
+          "is_standard": false,
+          "icon_path": "",
+          "aliases": [
+            "Upon the First Echo of 'Aha'"
+          ]
         }
       ]
     },
@@ -8323,6 +8334,28 @@
           "aliases": [
             "Санбрингер",
             "Sunbringer"
+          ]
+        },
+        {
+          "name_ru": "Dragonfire Mirage",
+          "name_en": "Dragonfire Mirage",
+          "rarity": "S",
+          "type": "WEAPON",
+          "is_standard": false,
+          "icon_path": "",
+          "aliases": [
+            "Dragonfire Mirage"
+          ]
+        },
+        {
+          "name_ru": "Iridescent Starsong",
+          "name_en": "Iridescent Starsong",
+          "rarity": "S",
+          "type": "WEAPON",
+          "is_standard": false,
+          "icon_path": "",
+          "aliases": [
+            "Iridescent Starsong"
           ]
         }
       ]

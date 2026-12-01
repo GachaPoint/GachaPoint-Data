@@ -68,7 +68,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add promocodes.json banners_schedule.json game_catalog.json avatars/
-          for file in standard_pools.json pending_banners.json quarantine_codes.json code_checks.json; do
+          for file in weapon_banners.json standard_pools.json pending_banners.json quarantine_codes.json code_checks.json; do
             if [ -f "$file" ]; then
               git add "$file"
             fi

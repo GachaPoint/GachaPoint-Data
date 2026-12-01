@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "games": [
+    {
+      "game_type": 0,
+      "banners": [
+        {
+          "id": "genshin_weapon_7_2_2",
+          "type": "WEAPON",
+          "version": "7.2",
+          "phase": 2,
+          "start_date": "2026-11-24",
+          "end_date": "2026-12-15",
+          "status": "CURRENT",
+          "featured_five_stars_ru": [
+            "Светоносный осколок луны",
+            "Золотая клятва льда"
+          ],
+          "featured_five_stars_en": [
+            "Lightbearing Moonshard",
+            "Golden Frostbound Oath"
+          ],
+          "featured_four_stars_ru": [
+            "Переносная мотопила",
+            "Дальномер",
+            "Церемониальный меч",
+            "Копьё Фавония",
+            "Око сознания"
+          ],
+          "featured_four_stars_en": [
+            "Portable Power Saw",
+            "Range Gauge",
+            "Sacrificial Sword",
+            "Favonius Lance",
+            "Eye of Perception"
+          ],
+          "source_url": "https://genshin.hoyoverse.com/en/news/detail/21982",
+          "source_id": "21982",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2026-12-01T14:13:47Z"
+        }
+      ]
+    },
+    {
+      "game_type": 1,
+      "banners": [
+        {
+          "id": "hsr_weapon_4_6_1",
+          "type": "WEAPON",
+          "version": "4.6",
+          "phase": 1,
+          "start_date": "2026-09-28",
+          "end_date": "2026-10-21",
+          "status": "EXPIRED",
+          "featured_five_stars_ru": [
+            "Цвета для завтрашнего дня",
+            "Пока не распустятся цветы"
+          ],
+          "featured_five_stars_en": [
+            "Colors for Tomorrow",
+            "Until the Flowers Bloom Again"
+          ],
+          "featured_four_stars_ru": [
+            "Беседа после операции",
+            "Свидание со звёздами",
+            "Безграничный танец"
+          ],
+          "featured_four_stars_en": [
+            "Post-Op Conversation",
+            "Planetary Rendezvous",
+            "Boundless Choreo"
+          ],
+          "source_url": "https://www.hoyolab.com/article/46851682",
+          "source_id": "46851682",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2026-12-01T14:13:51Z"
+        },
+        {
+          "id": "hsr_weapon_4_6_2",
+          "type": "WEAPON",
+          "version": "4.6",
+          "phase": 2,
+          "start_date": "2026-10-21",
+          "end_date": "2026-11-10",
+          "status": "EXPIRED",
+          "featured_five_stars_ru": [
+            "Цвета для завтрашнего дня",
+            "Перерождённый в пламени"
+          ],
+          "featured_five_stars_en": [
+            "Colors for Tomorrow",
+            "Reforged in Hellfire"
+          ],
+          "featured_four_stars_ru": [
+            "Беседа после операции",
+            "Свидание со звёздами",
+            "Безграничный танец"
+          ],
+          "featured_four_stars_en": [
+            "Post-Op Conversation",
+            "Planetary Rendezvous",
+            "Boundless Choreo"
+          ],
+          "source_url": "https://www.hoyolab.com/article/47142215",
+          "source_id": "47142215",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2026-12-01T14:13:50Z"
+        },
+        {
+          "id": "hsr_weapon_4_7_1",
+          "type": "WEAPON",
+          "version": "4.7",
+          "phase": 1,
+          "start_date": "2026-11-11",
+          "end_date": "2026-12-02",
+          "status": "CURRENT",
+          "featured_five_stars_ru": [
+            "Upon the First Echo of 'Aha'",
+            "Добро пожаловать в космический город",
+            "Зачарованные царством огоньков",
+            "Когда она решилась увидеть"
+          ],
+          "featured_five_stars_en": [
+            "Upon the First Echo of 'Aha'",
+            "Welcome to the Cosmic City",
+            "Dazzled by a Flowery World",
+            "When She Decided to See"
+          ],
+          "featured_four_stars_ru": [
+            "Тренды галактического рынка",
+            "Отдых гениев",
+            "Скрытый в ночной тени"
+          ],
+          "featured_four_stars_en": [
+            "Trend of the Universal Market",
+            "Geniuses' Repose",
+            "Shadowed by Night"
+          ],
+          "source_url": "https://www.hoyolab.com/article/47385253",
+          "source_id": "47385253",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2026-12-01T14:13:50Z"
+        },
+        {
+          "id": "hsr_weapon_4_7_2",
+          "type": "WEAPON",
+          "version": "4.7",
+          "phase": 2,
+          "start_date": "2026-12-02",
+          "end_date": "2026-12-22",
+          "status": "ANNOUNCED",
+          "featured_five_stars_ru": [
+            "Upon the First Echo of 'Aha'",
+            "Вдоль уходящего берега",
+            "Ярче солнца",
+            "До заката"
+          ],
+          "featured_five_stars_en": [
+            "Upon the First Echo of 'Aha'",
+            "Along the Passing Shore",
+            "Brighter Than the Sun",
+            "Before Dawn"
+          ],
+          "featured_four_stars_ru": [
+            "Тренды галактического рынка",
+            "Отдых гениев",
+            "Скрытый в ночной тени"
+          ],
+          "featured_four_stars_en": [
+            "Trend of the Universal Market",
+            "Geniuses' Repose",
+            "Shadowed by Night"
+          ],
+          "source_url": "https://www.hoyolab.com/article/47618004",
+          "source_id": "47618004",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2026-12-01T14:13:50Z"
+        }
+      ]
+    },
+    {
+      "game_type": 2,
+      "banners": [
+        {
+          "id": "zzz_weapon_3_3_2",
+          "type": "WEAPON",
+          "version": "3.3",
+          "phase": 2,
+          "start_date": "2026-11-11",
+          "end_date": "2026-12-01",
+          "status": "CURRENT",
+          "featured_five_stars_ru": [
+            "Карательный захват",
+            "Старший ассистент"
+          ],
+          "featured_five_stars_en": [
+            "Incarcerating Grip",
+            "Chief Sidekick"
+          ],
+          "featured_four_stars_ru": [],
+          "featured_four_stars_en": [],
+          "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/167269",
+          "source_id": "167269",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2026-12-01T14:13:47Z"
+        },
+        {
+          "id": "zzz_weapon_3_4_1",
+          "type": "WEAPON",
+          "version": "3.4",
+          "phase": 1,
+          "start_date": "2026-11-30",
+          "end_date": "2027-01-12",
+          "status": "CURRENT",
+          "featured_five_stars_ru": [
+            "Dragonfire Mirage",
+            "Iridescent Starsong"
+          ],
+          "featured_five_stars_en": [
+            "Dragonfire Mirage",
+            "Iridescent Starsong"
+          ],
+          "featured_four_stars_ru": [],
+          "featured_four_stars_en": [],
+          "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/167503",
+          "source_id": "167503",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2026-12-01T14:13:47Z"
+        }
+      ]
+    },
+    {
+      "game_type": 3,
+      "banners": []
+    }
+  ],
+  "updated_at": "2026-12-01T14:13:55Z"
+}

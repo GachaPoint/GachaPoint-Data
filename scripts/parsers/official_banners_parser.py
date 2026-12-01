@@ -96,7 +96,19 @@ VERSION_RE = re.compile(r"(?:Version|версии)\s*(\d+\.\d+)", re.IGNORECASE)
 GS_CHAR_RE = re.compile(
     r'"([^"]+)"\s+([A-Z][A-Za-z0-9\'. •-]+?)\s+\((Anemo|Geo|Electro|Dendro|Hydro|Pyro|Cryo)\)'
 )
+GS_WEAPON_RE = re.compile(
+    r"([A-Z][A-Za-z0-9'’:\- ]+?)\s*\((Sword|Claymore|Polearm|Bow|Catalyst)\)"
+)
 ZZZ_AGENT_RE = re.compile(r"limited S-Rank Agent\s+([A-Z][A-Za-z' -]+?)\s+\(", re.IGNORECASE)
+ZZZ_WENGINE_RE = re.compile(r"limited S-Rank W-Engine\s+([A-Z][A-Za-z0-9'’:\- ]+?)\s*\(", re.IGNORECASE)
+ZZZ_FOUR_WENGINE_BLOCK_RE = re.compile(
+    r"(?:default\s+)?A-Rank W-Engines?\s+(.+?)(?=\s+(?:have|will)\s+(?:significantly\s+boosted|a\s+significantly\s+boosted|receive|be\s+boosted)|\.)",
+    re.IGNORECASE,
+)
+HSR_LC_RE = re.compile(
+    r'"([^"]+?\((?:Destruction|The Hunt|Hunt|Erudition|Harmony|Nihility|Preservation|Abundance|Remembrance|Elation)\)[,.]?)"',
+    re.IGNORECASE,
+)
 ZZZ_FOUR_BLOCK_RE = re.compile(
     r"(?:default\s+)?A-Rank Agents?\s+(.+?)(?=\s+(?:have|will)\s+(?:significantly\s+boosted|a\s+significantly\s+boosted|receive|be\s+boosted)|\.)",
     re.IGNORECASE,
@@ -246,6 +258,7 @@ def auto_register_catalog_character(
     is_five: bool,
     catalog_lookup: Dict[int, Dict[str, Dict[str, Any]]],
     catalog_path: Optional[str] = None,
+    item_type: str = "CHARACTER",
 ) -> Dict[str, Any]:
     rarity = ("5★" if is_five else "4★") if game_type in (0, 1) else ("S" if is_five else "A")
     clean_name = name.strip()
@@ -253,7 +266,7 @@ def auto_register_catalog_character(
         "name_ru": clean_name,
         "name_en": clean_name,
         "rarity": rarity,
-        "type": "CHARACTER",
+        "type": item_type,
         "is_standard": False,
         "icon_path": "",
         "aliases": [clean_name],
@@ -307,11 +320,12 @@ def make_banner(
     four_ru: List[str] = []
     four_en: List[str] = []
 
+    reg_item_type = "WEAPON" if banner_type.upper() == "WEAPON" else "CHARACTER"
     for name in five_names:
         item = resolve_item(name, game_lookup)
         if not item:
             item = auto_register_catalog_character(
-                name, game_type, is_five=True, catalog_lookup=catalog_lookup, catalog_path=catalog_path
+                name, game_type, is_five=True, catalog_lookup=catalog_lookup, catalog_path=catalog_path, item_type=reg_item_type
             )
         ru = item.get("name_ru") or item.get("name_en") or name
         en = item.get("name_en") or name
@@ -323,7 +337,7 @@ def make_banner(
         item = resolve_item(name, game_lookup)
         if not item:
             item = auto_register_catalog_character(
-                name, game_type, is_five=False, catalog_lookup=catalog_lookup, catalog_path=catalog_path
+                name, game_type, is_five=False, catalog_lookup=catalog_lookup, catalog_path=catalog_path, item_type=reg_item_type
             )
         ru = item.get("name_ru") or item.get("name_en") or name
         en = item.get("name_en") or name
@@ -339,6 +353,8 @@ def make_banner(
     if not banner_id:
         if banner_type.upper() == "CHRONICLED":
             banner_id = f"{prefix}_{version.replace('.', '_')}_chronicled"
+        elif banner_type.upper() == "WEAPON":
+            banner_id = f"{prefix}_weapon_{version.replace('.', '_')}_{phase}"
         else:
             banner_id = f"{prefix}_{version.replace('.', '_')}_{phase}"
     if not source_id:
@@ -464,8 +480,7 @@ def parse_genshin_data(
         title = item.get("title", "") or ""
         if "Event Wish" not in title:
             continue
-        if "Epitome Invocation" in title:
-            continue
+        is_weapon = "Epitome Invocation" in title
         is_chronicle = "Chronicled Wish" in title
         content = strip_html(item.get("content", "") or "")
         version_match = VERSION_RE.search(content) or VERSION_RE.search(title)
@@ -485,6 +500,40 @@ def parse_genshin_data(
                     version = v
                     break
         if not version:
+            continue
+
+        if is_weapon:
+            weapon_block = content.split("● During this event wish")[0]
+            five_weapons: List[str] = []
+            four_weapons: List[str] = []
+            for w_name, _w_kind in GS_WEAPON_RE.findall(weapon_block):
+                clean_w = w_name.strip()
+                if not clean_w:
+                    continue
+                cat_w = resolve_item(clean_w, catalog_lookup.get(0, {}))
+                rarity_w = (cat_w or {}).get("rarity", "")
+                if "4" in str(rarity_w):
+                    if clean_w not in four_weapons:
+                        four_weapons.append(clean_w)
+                elif "5" in str(rarity_w):
+                    if clean_w not in five_weapons:
+                        five_weapons.append(clean_w)
+                elif len(five_weapons) < 2:
+                    if clean_w not in five_weapons:
+                        five_weapons.append(clean_w)
+                elif clean_w not in four_weapons:
+                    four_weapons.append(clean_w)
+            if five_weapons:
+                candidates.append({
+                    "version": version,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                    "five_names": five_weapons,
+                    "four_names": four_weapons,
+                    "source_id": str(item.get("ann_id", "")),
+                    "is_chronicle": False,
+                    "is_weapon": True,
+                })
             continue
 
         names = GS_CHAR_RE.findall(content)
@@ -516,8 +565,31 @@ def parse_genshin_data(
         })
 
     banners: List[Dict[str, Any]] = []
-    regular_candidates = [c for c in candidates if not c.get("is_chronicle")]
+    regular_candidates = [c for c in candidates if not c.get("is_chronicle") and not c.get("is_weapon")]
     chronicle_candidates = [c for c in candidates if c.get("is_chronicle")]
+    weapon_candidates = [c for c in candidates if c.get("is_weapon")]
+
+    for cand in weapon_candidates:
+        source_id = cand["source_id"]
+        source_url = GENSHIN_DETAIL.format(id=source_id) if source_id else GENSHIN_SITE
+        w_phase = 1
+        ver = cand["version"]
+        for (ev, ep), ex_info in existing_phases.items():
+            if ev == ver and (ex_info["start_date"] == cand["start_date"] or ex_info["end_date"] == cand["end_date"]):
+                w_phase = ep
+                break
+        else:
+            if (ver, 1) in existing_phases and cand["start_date"] >= existing_phases[(ver, 1)]["end_date"]:
+                w_phase = 2
+        wb = make_banner(
+            0, ver, w_phase, cand["start_date"], cand["end_date"],
+            cand["five_names"], cand["four_names"],
+            source_url, source_id, catalog_lookup,
+            catalog_path=catalog_path,
+            banner_type="WEAPON",
+        )
+        if wb:
+            banners.append(wb)
 
     for cand in chronicle_candidates:
         source_id = cand["source_id"]
@@ -675,6 +747,22 @@ def parse_zzz_data(
             start = parse_date(str(item.get("dtStartTime", "")))
             if start:
                 patch_starts[match.group(1)] = start
+            continue
+        pre_match = re.search(r"Version\s+(\d+\.\d+).*Pre-Download", title, re.IGNORECASE)
+        if pre_match and pre_match.group(1) not in patch_starts:
+            pre_id = str(item.get("iInfoId", ""))
+            if pre_id:
+                pre_detail = fetch_content_detail(ZZZ_APP, pre_id, "en-us")
+                pre_text = strip_html(pre_detail.get("sContent", "") or "")
+                pre_period = re.search(
+                    r"Pre-Download\s+Period\]?\s*\d{4}/\d{1,2}/\d{1,2}\s+\d{1,2}:\d{2}[^–-]*[–-]\s*(\d{4}/\d{1,2}/\d{1,2})",
+                    pre_text,
+                    re.IGNORECASE,
+                )
+                if pre_period:
+                    launch_date = parse_date(pre_period.group(1))
+                    if launch_date:
+                        patch_starts[pre_match.group(1)] = launch_date
 
     banners: List[Dict[str, Any]] = []
     for item in items:
@@ -763,6 +851,29 @@ def parse_zzz_data(
             else:
                 existing_patch["start_date"] = min(existing_patch["start_date"], start_date)
                 existing_patch["end_date"] = max(existing_patch["end_date"], end_date)
+
+        five_wengines: List[str] = []
+        for w_name in ZZZ_WENGINE_RE.findall(content):
+            clean_w = w_name.strip()
+            if clean_w and clean_w not in five_wengines:
+                five_wengines.append(clean_w)
+        four_wengines: List[str] = []
+        for block in ZZZ_FOUR_WENGINE_BLOCK_RE.findall(content):
+            for m in ZZZ_FOUR_ITEM_RE.findall(block):
+                clean_fw = m.strip()
+                if clean_fw and clean_fw not in five_wengines and clean_fw not in four_wengines:
+                    if resolve_item(clean_fw, catalog_lookup.get(2, {})) is not None:
+                        four_wengines.append(clean_fw)
+        if five_wengines:
+            w_banner = make_banner(
+                2, version, phase, start_date, end_date,
+                five_wengines, four_wengines,
+                ZZZ_SITE.format(id=content_id), content_id, catalog_lookup,
+                catalog_path=catalog_path,
+                banner_type="WEAPON",
+            )
+            if w_banner:
+                banners.append(w_banner)
 
     return banners, patches
 
@@ -1057,6 +1168,38 @@ def parse_hsr_data(
             )
             if banner:
                 seen_phases.add((version, phase))
+                five_lcs: List[str] = []
+                four_lcs: List[str] = []
+                for raw_lc in HSR_LC_RE.findall(content):
+                    clean_lc = re.sub(r"\s*\([^)]+\)[,.]?$", "", raw_lc).strip().strip(".,")
+                    if not clean_lc:
+                        continue
+                    cat_lc = resolve_item(clean_lc, catalog_lookup.get(1, {}))
+                    rarity_lc = (cat_lc or {}).get("rarity", "")
+                    if "4" in str(rarity_lc):
+                        if clean_lc not in four_lcs:
+                            four_lcs.append(clean_lc)
+                    elif "5" in str(rarity_lc):
+                        if clean_lc not in five_lcs:
+                            five_lcs.append(clean_lc)
+                    else:
+                        idx = content.find(raw_lc)
+                        ctx = content[max(0, idx - 120):idx].lower() if idx != -1 else ""
+                        if "4-star" in ctx:
+                            if clean_lc not in four_lcs:
+                                four_lcs.append(clean_lc)
+                        elif clean_lc not in five_lcs:
+                            five_lcs.append(clean_lc)
+                if five_lcs:
+                    wb = make_banner(
+                        1, version, phase, start_date, end_date,
+                        five_lcs, four_lcs,
+                        HSR_ARTICLE.format(id=post_id), post_id, catalog_lookup,
+                        catalog_path=catalog_path,
+                        banner_type="WEAPON",
+                    )
+                    if wb:
+                        banners.append(wb)
                 break
 
         if banner:
@@ -1087,7 +1230,14 @@ def parse_all_official_data(catalog_path: str) -> Dict[str, Any]:
                 errors[game_type] = str(error)
                 print(f"[OfficialParser] {GAME_NAMES[game_type]} failed: {error}")
 
-    return {"banners": banners, "patches": patches, "errors": errors}
+    character_banners = [b for b in banners if (b.get("type") or "").upper() != "WEAPON"]
+    weapon_banners = [b for b in banners if (b.get("type") or "").upper() == "WEAPON"]
+    return {
+        "banners": character_banners,
+        "weapon_banners": weapon_banners,
+        "patches": patches,
+        "errors": errors,
+    }
 
 
 def parse_all_official_banners(catalog_path: str) -> List[Dict[str, Any]]:

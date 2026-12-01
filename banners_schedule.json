@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-11-30T14:01:13Z",
+  "updated_at": "2026-12-01T05:56:41Z",
   "games": [
     {
       "game_type": 0,
@@ -5777,12 +5777,14 @@
           "featured_five_stars_ru": [
             "Ахерон",
             "Пожиратель Луны",
-            "Цзин Юань"
+            "Цзин Юань",
+            "Эон ★ Аха"
           ],
           "featured_five_stars_en": [
             "Acheron",
             "Dan Heng Imbibitor Lunae",
-            "Jing Yuan"
+            "Jing Yuan",
+            "Aeon ★ Aha"
           ],
           "featured_four_stars_ru": [
             "Аста",
@@ -5794,11 +5796,11 @@
             "Lynx",
             "Yukong"
           ],
-          "source_url": "https://api.ennead.cc/mihoyo/starrail/calendar",
-          "source_id": "102",
-          "source_type": "trusted_api",
+          "source_url": "https://www.hoyolab.com/article/47618004",
+          "source_id": "47618004",
+          "source_type": "official",
           "verification_status": "verified",
-          "verified_at": "2026-11-21T13:04:46Z"
+          "verified_at": "2026-12-01T05:56:36Z"
         }
       ]
     },

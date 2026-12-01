@@ -218,6 +218,8 @@ def parse_hi3_history(catalog_lookup):
         period = re.search(r"\(([A-Z]{3})\s+(\d{1,2})\s*~\s*([A-Z]{3})\s+(\d{1,2})\)", content)
         start_date = parse_month_day(period.group(1), period.group(2), year) if period else None
         end_date = parse_month_day(period.group(3), period.group(4), year) if period else None
+        if start_date and end_date and end_date < start_date:
+            end_date = parse_month_day(period.group(3), period.group(4), year + 1)
         if not start_date or not end_date:
             continue
         weapons = extract_hi3_weapons(content, catalog_lookup.get(3, {}))

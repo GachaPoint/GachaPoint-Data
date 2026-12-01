@@ -97,6 +97,19 @@ class DataQualityTests(unittest.TestCase):
         for entry in load("quarantine_codes.json").get("codes", []):
             self.assertNotIn((entry.get("game_type"), entry.get("code")), published)
 
+    def test_banner_dates_are_ordered(self):
+        for name in ("banners_schedule.json", "weapon_banners.json"):
+            for game in load(name).get("games", []):
+                for banner in game.get("banners", []):
+                    start_date = banner.get("start_date")
+                    end_date = banner.get("end_date")
+                    if start_date and end_date:
+                        self.assertGreaterEqual(
+                            end_date,
+                            start_date,
+                            f"{banner.get('id')} in {name} has end_date < start_date",
+                        )
+
 
 if __name__ == "__main__":
     unittest.main()

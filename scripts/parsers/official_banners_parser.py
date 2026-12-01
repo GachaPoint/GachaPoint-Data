@@ -878,6 +878,24 @@ def parse_zzz_data(
     return banners, patches
 
 
+def extract_hi3_weapons(content: str, hi3_lookup: Dict[str, Dict[str, Any]]) -> List[str]:
+    idx = content.lower().find("equipment supply")
+    if idx == -1:
+        return []
+    snippet = content[idx:idx + 350]
+    snippet_lower = snippet.lower()
+    found: List[str] = []
+    seen = set()
+    for _k, cat_it in hi3_lookup.items():
+        if cat_it.get("type") != "WEAPON":
+            continue
+        en = (cat_it.get("name_en") or "").strip()
+        if len(en) >= 4 and en.lower() in snippet_lower and en not in seen:
+            seen.add(en)
+            found.append(en)
+    return found
+
+
 def parse_hi3_data(
     catalog_lookup: Dict[int, Dict[str, Dict[str, Any]]],
     catalog_path: Optional[str] = None,
@@ -940,6 +958,17 @@ def parse_hi3_data(
         if banner:
             banners.append(banner)
             patches[version] = {"start_date": start_date, "end_date": end_date}
+            hi3_weapons = extract_hi3_weapons(content, catalog_lookup.get(3, {}))
+            if hi3_weapons:
+                wb = make_banner(
+                    3, version, 1, start_date, end_date,
+                    hi3_weapons, [],
+                    HI3_SITE.format(id=content_id), content_id, catalog_lookup,
+                    catalog_path=catalog_path,
+                    banner_type="WEAPON",
+                )
+                if wb:
+                    banners.append(wb)
             break
 
     return banners, patches

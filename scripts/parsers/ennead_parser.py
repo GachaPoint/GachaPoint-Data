@@ -6,7 +6,7 @@ import urllib.request
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-from scripts.parsers.fandom_parser import parse_rewards_from_text
+from scripts.parsers.fandom_parser import fix_mojibake, parse_rewards_from_text
 from scripts.parsers.official_banners_parser import (
     auto_register_catalog_character,
     make_banner,
@@ -15,6 +15,14 @@ from scripts.parsers.official_banners_parser import (
 
 BASE_URL = "https://api.ennead.cc/mihoyo"
 SLUGS = {0: "genshin", 1: "starrail", 2: "zenless", 3: "honkai"}
+JUNK_REWARD_STRINGS = {
+    "free items",
+    "in-game rewards",
+    "in game rewards",
+    "rewards",
+    "various rewards",
+    "items",
+}
 
 
 def fetch_json_safe(url: str, timeout: int = 10) -> Optional[dict]:
@@ -32,6 +40,27 @@ def fetch_json_safe(url: str, timeout: int = 10) -> Optional[dict]:
             if attempt == 1:
                 return None
     return None
+
+
+def normalize_ennead_rewards(raw_rewards: Any, game_type: int) -> Tuple[str, str, List[str], bool]:
+    parts = raw_rewards if isinstance(raw_rewards, list) else [raw_rewards]
+    cleaned = []
+    for part in parts:
+        text = fix_mojibake(str(part or "")).strip()
+        if text:
+            cleaned.append(text)
+
+    non_junk = [part for part in cleaned if part.lower() not in JUNK_REWARD_STRINGS]
+    if not non_junk:
+        return "Внутриигровые награды", "In-game rewards", [], True
+
+    combined_text = "; ".join(non_junk)
+    desc_ru, desc_en, reward_types = parse_rewards_from_text(combined_text, game_type)
+    if not desc_ru:
+        desc_ru = combined_text
+    if not desc_en:
+        desc_en = combined_text
+    return desc_ru, desc_en, reward_types, False
 
 
 def parse_ennead_codes() -> List[Dict[str, Any]]:
@@ -54,15 +83,12 @@ def parse_ennead_codes() -> List[Dict[str, Any]]:
                 continue
 
             raw_rewards = item.get("rewards") or []
-            combined_text = "; ".join(raw_rewards) if isinstance(raw_rewards, list) else str(raw_rewards)
-            desc_ru, desc_en, reward_types = parse_rewards_from_text(combined_text, game_type)
-
-            if not desc_ru:
-                desc_ru = combined_text
-            if not desc_en:
-                desc_en = combined_text
-
-            is_stream = "stream" in code.lower() or "stream" in combined_text.lower()
+            desc_ru, desc_en, reward_types, is_placeholder = normalize_ennead_rewards(raw_rewards, game_type)
+            is_stream = "stream" in code.lower() or "stream" in desc_en.lower()
+            has_verified_rewards = (
+                not is_placeholder
+                and (any(ch.isdigit() for ch in desc_ru) or any(ch.isdigit() for ch in desc_en))
+            )
 
             results.append({
                 "id": f"ennead_{game_type}_{code.lower()}",
@@ -77,8 +103,8 @@ def parse_ennead_codes() -> List[Dict[str, Any]]:
                 "created_at": now_iso,
                 "source_url": url,
                 "source_type": "trusted_api",
-                "verification_status": "verified",
-                "verified_at": now_iso,
+                "verification_status": "verified" if has_verified_rewards else "unverified",
+                "verified_at": now_iso if has_verified_rewards else None,
                 "is_stream": is_stream,
                 "is_active": True,
             })

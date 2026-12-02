@@ -111,24 +111,24 @@ PERMANENT_CODES = {
         "reward_types": ["CRYSTAL"]
     },
     (1, "CREATIONNYMPH"): {
-        "rewards_description_ru": "60 Звёздного нефрита, 1 Топливо",
-        "rewards_description_en": "60 Stellar Jade, 1 Fuel",
-        "reward_types": ["JADE"]
+        "rewards_description_ru": "60 Звёздного нефрита, 1 Топливо, 1 Героическая переменная",
+        "rewards_description_en": "60 Stellar Jade, 1 Fuel, 1 Heroic Variable",
+        "reward_types": ["JADE", "MATERIAL", "ITEM"]
     },
     (1, "FAREWELL"): {
         "rewards_description_ru": "60 Звёздного нефрита, 1 Топливо",
         "rewards_description_en": "60 Stellar Jade, 1 Fuel",
-        "reward_types": ["JADE"]
+        "reward_types": ["JADE", "MATERIAL"]
     },
     (1, "IFYOUAREREADINGTHIS"): {
         "rewards_description_ru": "60 Звёздного нефрита, 1 Топливо",
         "rewards_description_en": "60 Stellar Jade, 1 Fuel",
-        "reward_types": ["JADE"]
+        "reward_types": ["JADE", "MATERIAL"]
     },
     (1, "OMEGA"): {
         "rewards_description_ru": "60 Звёздного нефрита, 1 Топливо",
         "rewards_description_en": "60 Stellar Jade, 1 Fuel",
-        "reward_types": ["JADE"]
+        "reward_types": ["JADE", "MATERIAL"]
     }
 }
 

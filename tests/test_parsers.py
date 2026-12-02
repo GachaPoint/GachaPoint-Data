@@ -1,6 +1,7 @@
 import unittest
 
-from scripts.parsers.fandom_parser import parse_rewards_from_text, parse_section_rows
+from scripts.parsers.ennead_parser import normalize_ennead_rewards
+from scripts.parsers.fandom_parser import fix_mojibake, parse_rewards_from_text, parse_section_rows
 from scripts.parsers.official_banners_parser import (
     GS_CHAR_RE,
     GS_WEAPON_RE,
@@ -60,6 +61,67 @@ class FandomRewardParsingTests(unittest.TestCase):
         self.assertTrue(is_placeholder_reward("Внутриигровые награды"))
         self.assertFalse(is_placeholder_reward("60 Камней Истока"))
         self.assertFalse(is_placeholder_reward("Указания о «Милосердии» x3"))
+
+    def test_mixed_currency_exp_and_items_without_duplicates(self):
+        desc_ru, desc_en, reward_types = parse_rewards_from_text(
+            "Stellar Jade x100; Traveler's Guide x4; Bottled Soda x5; Credit x50,000",
+            1,
+        )
+        self.assertEqual(
+            desc_ru,
+            "100 Звёздного нефрита, 50 000 Кредитов, 4 Путеводителей, 5 Бутылочная газировка",
+        )
+        self.assertEqual(
+            desc_en,
+            "100 Stellar Jade, 50 000 Credits, 4 Traveler's Guides, 5 Bottled Soda",
+        )
+        self.assertEqual(reward_types, ["JADE", "CREDIT", "EXP", "FOOD"])
+
+        desc_ru, desc_en, reward_types = parse_rewards_from_text(
+            "Stellar Jade x60; Fuel x1; Heroic Variable x1",
+            1,
+        )
+        self.assertEqual(desc_ru, "60 Звёздного нефрита, 1 Топливо, 1 Героическая переменная")
+        self.assertEqual(desc_en, "60 Stellar Jade, 1 Fuel, 1 Heroic Variable")
+        self.assertEqual(reward_types, ["JADE", "MATERIAL", "ITEM"])
+
+    def test_hi3_item_rewards_translated_without_latin(self):
+        desc_ru, desc_en, reward_types = parse_rewards_from_text(
+            "Asterite ×500; Stamina Potion ×1; HOHO Vacation Tickets ×4",
+            3,
+        )
+        self.assertEqual(desc_ru, "500 Астерита, 1 Зелье выносливости, 4 Билета отпуска ХОХО")
+        self.assertEqual(desc_en, "500 Asterite, 1 Stamina Potion, 4 HOHO Vacation Tickets")
+        self.assertEqual(reward_types, ["ASTERITE", "MATERIAL", "ITEM"])
+
+    def test_ennead_mojibake_and_junk_placeholder_handling(self):
+        self.assertEqual(fix_mojibake("Primogem Ã—60"), "Primogem ×60")
+        desc_ru, desc_en, reward_types, is_placeholder = normalize_ennead_rewards(
+            ["Traveler's Guide Ã—3", "Aeon Balloon Ã—2"],
+            1,
+        )
+        self.assertFalse(is_placeholder)
+        self.assertEqual(desc_ru, "3 Путеводителей, 2 Воздушный шар Эона")
+        self.assertEqual(desc_en, "3 Traveler's Guides, 2 Aeon Balloon")
+        self.assertEqual(reward_types, ["EXP", "ITEM"])
+
+        desc_ru, desc_en, reward_types, is_placeholder = normalize_ennead_rewards(
+            ["Free items", "Stellar Jade Ã—60"],
+            1,
+        )
+        self.assertFalse(is_placeholder)
+        self.assertEqual(desc_ru, "60 Звёздного нефрита")
+        self.assertEqual(desc_en, "60 Stellar Jade")
+        self.assertEqual(reward_types, ["JADE"])
+
+        desc_ru, desc_en, reward_types, is_placeholder = normalize_ennead_rewards(
+            ["Free items"],
+            1,
+        )
+        self.assertTrue(is_placeholder)
+        self.assertEqual(desc_ru, "Внутриигровые награды")
+        self.assertEqual(desc_en, "In-game rewards")
+        self.assertEqual(reward_types, [])
 
 
 class CodeMergeTests(unittest.TestCase):

@@ -118,35 +118,86 @@ GENERIC_ITEM_ALIASES = {
     "guide to charity": ("Указания о «Милосердии»", "Guide to Charity", "TALENT_BOOK"),
     "kristallfold": ("Кристаллический гриб-зонтик", "Kristallfold", "MATERIAL"),
     "energy-replenishing meal": ("Энергетический обед", "Energy-Replenishing Meal", "FOOD"),
-    "traveler's guide": ("Путеводитель путешественника", "Traveler's Guide", "EXP_MATERIAL"),
     "refined aether": ("Очищенный эфир", "Refined Aether", "EXP_MATERIAL"),
     "lost crystal": ("Утраченный кристалл", "Lost Crystal", "EXP_MATERIAL"),
-    "official investigator log": ("Журнал эксперта", "Official Investigator Log", "EXP_MATERIAL"),
     "w-engine battery supply": ("Энергоаккумулятор амплификатора", "W-Engine Battery Supply", "EXP_MATERIAL"),
+    "w-engine power supply": ("Источник питания амплификатора", "W-Engine Power Supply", "EXP_MATERIAL"),
+    "bangboo algorithm module": ("Модуль алгоритма банбу", "Bangboo Algorithm Module", "EXP_MATERIAL"),
+    "bangboo system widget": ("Системный виджет банбу", "Bangboo System Widget", "EXP_MATERIAL"),
     "boopon": ("Банпупон", "Boopon", "MATERIAL"),
     "phase shifter": ("Фазовый переключатель", "Phase Shifter", "MATERIAL"),
+    "fuel": ("Топливо", "Fuel", "MATERIAL"),
+    "heroic variable": ("Героическая переменная", "Heroic Variable", "ITEM"),
+    "bottled soda": ("Бутылочная газировка", "Bottled Soda", "FOOD"),
+    "aeon balloon": ("Воздушный шар Эона", "Aeon Balloon", "ITEM"),
+    "stamina potion": ("Зелье выносливости", "Stamina Potion", "MATERIAL"),
+    "hoho vacation tickets": ("Билета отпуска ХОХО", "HOHO Vacation Tickets", "ITEM"),
+    "hoho vacation ticket": ("Билет отпуска ХОХО", "HOHO Vacation Ticket", "ITEM"),
+    "fine enhancement ore": ("Волшебная руда усиления", "Fine Enhancement Ore", "EXP_MATERIAL"),
+    "mystic enhancement ore": ("Волшебная руда усиления", "Mystic Enhancement Ore", "EXP_MATERIAL"),
+    "stir-fried fish noodles": ("Жареная лапша с рыбой", "Stir-Fried Fish Noodles", "FOOD"),
+    "jueyun chili chicken": ("Курица в остром соусе", "Jueyun Chili Chicken", "FOOD"),
+    "geode of replication": ("Репликационные геоды", "Geode of Replication", "MATERIAL"),
+    "fragile resin": ("Слабая смола", "Fragile Resin", "MATERIAL"),
+    "wanderer's advice": ("Опыт странника", "Wanderer's Advice", "EXP_MATERIAL"),
+    "senior investigator log": ("Старший журнал эксперта", "Senior Investigator Log", "EXP_MATERIAL"),
+    "ether plating agent": ("Агент покрытия эфиром", "Ether Plating Agent", "EXP_MATERIAL"),
 }
 
 CURRENCY_ITEM_KEYS = {
     "primogem", "primogems", "stellar jade", "polychrome", "polychromes",
     "crystal", "crystals", "mora", "credit", "credits", "denny", "dennies",
-    "coin", "coins", "asterite"
+    "coin", "coins", "asterite",
+    "hero's wit", "adventurer's experience", "adventurer's exp",
+    "traveler's guide", "travelers' guide", "investigator log",
+    "official investigator log", "official investigator logs",
+    "free items", "in-game rewards",
 }
+
+
+def fix_mojibake(text: str) -> str:
+    if not text:
+        return ""
+    repaired = text
+    for bad, good in (
+        ("Ã—", "×"),
+        ("â€™", "'"),
+        ("â€˜", "'"),
+        ("â€œ", '"'),
+        ("â€\x9d", '"'),
+        ("â€“", "-"),
+        ("â€”", "-"),
+        ("Â\xa0", " "),
+        ("Â ", " "),
+    ):
+        repaired = repaired.replace(bad, good)
+
+    def _decode_chunk(match: re.Match) -> str:
+        chunk = match.group(0)
+        for encoding in ("cp1252", "latin-1"):
+            try:
+                return chunk.encode(encoding).decode("utf-8")
+            except (UnicodeEncodeError, UnicodeDecodeError):
+                continue
+        return chunk
+
+    return re.sub(r"[\u00c2-\u00f4][\u0080-\u00ff\u20ac-\u2122]+", _decode_chunk, repaired)
 
 
 def normalize_item_key(name: str) -> str:
     return name.strip().strip('"').strip("“”").lower().replace("’", "'")
 
 
-def parse_generic_items(row_text: str) -> List[Tuple[str, str, str, int]]:
+def parse_generic_items(row_text: str, excluded_keys: Optional[set] = None) -> List[Tuple[str, str, str, int]]:
     items = []
     seen = set()
+    blocked = CURRENCY_ITEM_KEYS | (excluded_keys or set())
 
     def add(raw_name: str, raw_quantity: str):
         name = raw_name.strip().strip('"').strip("“”")
         quantity = raw_quantity.replace(",", "").replace(" ", "")
         key = normalize_item_key(name)
-        if not name or not quantity.isdigit() or key in seen or key in CURRENCY_ITEM_KEYS:
+        if not name or not quantity.isdigit() or key in seen or key in blocked:
             return
         seen.add(key)
         ru_name, en_name, reward_type = GENERIC_ITEM_ALIASES.get(key, (name, name, "ITEM"))
@@ -166,6 +217,13 @@ def parse_generic_items(row_text: str) -> List[Tuple[str, str, str, int]]:
     for match in re.finditer(r'"([^"]+)"\s*[*x×]\s*([\d,]+)', row_text):
         add(match.group(1), match.group(2))
 
+    alias_keys = sorted(GENERIC_ITEM_ALIASES.keys(), key=len, reverse=True)
+    alias_pattern = "|".join(re.escape(k) for k in alias_keys)
+    for match in re.finditer(rf"(?<![\w])({alias_pattern})\s*[*x×]\s*([\d,]+)", row_text, re.IGNORECASE):
+        add(match.group(1), match.group(2))
+    for match in re.finditer(rf"([\d,]+)\s*(?:[*x×]\s*)?({alias_pattern})(?![\w])", row_text, re.IGNORECASE):
+        add(match.group(2), match.group(1))
+
     for match in re.finditer(r'(?<![\w])([A-Z][A-Za-z\'’\- ]{2,40}?)\s*[*x×]\s*([\d,]+)', row_text):
         add(match.group(1), match.group(2))
 
@@ -174,10 +232,12 @@ def parse_generic_items(row_text: str) -> List[Tuple[str, str, str, int]]:
 
 def parse_rewards_from_text(row_text: str, game_type: int) -> Tuple[Optional[str], Optional[str], List[str]]:
     """Analyzes table row text to determine reward types, RU/EN descriptions."""
+    row_text = fix_mojibake(row_text)
     config = GAMES_CONFIG[game_type]
     reward_types = []
     ru_parts = []
     en_parts = []
+    excluded_keys = set()
 
     # 1. Primary currency: Primogems / Stellar Jade / Polychromes / Crystals
     prim_names = r"(?:Primogem|Stellar Jade|Polychrome|Crystal)s?|Камн[а-яё]* Истока|Зв[её]здн[а-яё]* нефрит[а-яё]*|Полихром[а-яё]*|Кристалл[а-яё]*"
@@ -259,12 +319,11 @@ def parse_rewards_from_text(row_text: str, game_type: int) -> Tuple[Optional[str
             ru_parts.append(f"{fmt_num} Монет")
             en_parts.append(f"{fmt_num} Coins")
 
-    if not ru_parts:
-        for ru_name, en_name, reward_type, quantity in parse_generic_items(row_text):
-            if reward_type not in reward_types:
-                reward_types.append(reward_type)
-            ru_parts.append(f"{quantity} {ru_name}")
-            en_parts.append(f"{quantity} {en_name}")
+    for ru_name, en_name, reward_type, quantity in parse_generic_items(row_text, excluded_keys):
+        if reward_type not in reward_types:
+            reward_types.append(reward_type)
+        ru_parts.append(f"{quantity} {ru_name}")
+        en_parts.append(f"{quantity} {en_name}")
 
     if not ru_parts:
         return None, None, []

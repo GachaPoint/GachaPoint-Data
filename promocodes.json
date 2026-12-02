@@ -259,10 +259,12 @@
       "status": "PERMANENT",
       "is_stream": false,
       "is_active": true,
-      "rewards_description_ru": "60 Звёздного нефрита",
-      "rewards_description_en": "60 Stellar Jade",
+      "rewards_description_ru": "60 Звёздного нефрита, 1 Топливо, 1 Героическая переменная",
+      "rewards_description_en": "60 Stellar Jade, 1 Fuel, 1 Heroic Variable",
       "reward_types": [
-        "JADE"
+        "JADE",
+        "MATERIAL",
+        "ITEM"
       ],
       "created_at": "2026-12-01T05:55:12Z",
       "expires_at": null,
@@ -279,10 +281,11 @@
       "status": "PERMANENT",
       "is_stream": false,
       "is_active": true,
-      "rewards_description_ru": "60 Звёздного нефрита",
-      "rewards_description_en": "60 Stellar Jade",
+      "rewards_description_ru": "60 Звёздного нефрита, 1 Топливо",
+      "rewards_description_en": "60 Stellar Jade, 1 Fuel",
       "reward_types": [
-        "JADE"
+        "JADE",
+        "MATERIAL"
       ],
       "created_at": "2025-04-10T12:00:00Z",
       "expires_at": null,
@@ -296,10 +299,11 @@
       "status": "PERMANENT",
       "is_stream": false,
       "is_active": true,
-      "rewards_description_ru": "60 Звёздного нефрита",
-      "rewards_description_en": "60 Stellar Jade",
+      "rewards_description_ru": "60 Звёздного нефрита, 1 Топливо",
+      "rewards_description_en": "60 Stellar Jade, 1 Fuel",
       "reward_types": [
-        "JADE"
+        "JADE",
+        "MATERIAL"
       ],
       "created_at": "2025-01-16T12:00:00Z",
       "expires_at": null,
@@ -313,10 +317,11 @@
       "status": "PERMANENT",
       "is_stream": false,
       "is_active": true,
-      "rewards_description_ru": "60 Звёздного нефрита",
-      "rewards_description_en": "60 Stellar Jade",
+      "rewards_description_ru": "60 Звёздного нефрита, 1 Топливо",
+      "rewards_description_en": "60 Stellar Jade, 1 Fuel",
       "reward_types": [
-        "JADE"
+        "JADE",
+        "MATERIAL"
       ],
       "created_at": "2026-12-01T05:55:12Z",
       "expires_at": null,
@@ -647,7 +652,7 @@
       "status": "ACTIVE",
       "is_stream": false,
       "is_active": true,
-      "rewards_description_ru": "4 HOHO Vacation Tickets",
+      "rewards_description_ru": "4 Билета отпуска ХОХО",
       "rewards_description_en": "4 HOHO Vacation Tickets",
       "reward_types": [
         "ITEM"
@@ -687,10 +692,10 @@
       "status": "ACTIVE",
       "is_stream": false,
       "is_active": true,
-      "rewards_description_ru": "1 Stamina Potion",
+      "rewards_description_ru": "1 Зелье выносливости",
       "rewards_description_en": "1 Stamina Potion",
       "reward_types": [
-        "ITEM"
+        "MATERIAL"
       ],
       "created_at": "2026-12-01T05:55:12Z",
       "expires_at": null,

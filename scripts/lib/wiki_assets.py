@@ -1,7 +1,9 @@
 import json
 import os
 import re
+import shutil
 import statistics
+import subprocess
 import time
 import urllib.error
 import urllib.parse
@@ -51,6 +53,24 @@ def urlopen_with_retry(
                 return response.read()
         except urllib.error.HTTPError as err:
             last_error = err
+            if err.code == 403 and request.get_method() == "GET":
+                curl_bin = shutil.which("curl")
+                if curl_bin:
+                    cmd = [
+                        curl_bin,
+                        "-fsSL",
+                        "--max-time",
+                        str(timeout),
+                        "-H",
+                        "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                    ]
+                    referer = request.get_header("Referer")
+                    if referer:
+                        cmd.extend(["-H", f"Referer: {referer}"])
+                    cmd.append(request.full_url)
+                    proc = subprocess.run(cmd, capture_output=True)
+                    if proc.returncode == 0 and proc.stdout:
+                        return proc.stdout
             if err.code != 429 and err.code < 500:
                 raise
         except Exception as err:
@@ -116,21 +136,11 @@ def fetch_hoyowiki_menu(app: str, menu_id: int, lang: str = "en-us") -> Dict[str
     return items
 
 
-def fetch_hoyowiki_entry_page(app: str, entry_page_id: str, lang: str = "en-us") -> Dict[str, Any]:
+def fetch_hoyowiki_entry_name(app: str, entry_page_id: str, lang: str = "ru-ru") -> str:
     url = f"{HOYOWIKI_ENTRY_URL}?entry_page_id={urllib.parse.quote(str(entry_page_id))}"
     res = fetch_json_with_retry(url, headers=_hoyowiki_headers(app, lang))
-    return (res.get("data") or {}).get("page") or {}
-
-
-def fetch_hoyowiki_entry_name(app: str, entry_page_id: str, lang: str = "ru-ru") -> str:
-    page = fetch_hoyowiki_entry_page(app, entry_page_id, lang)
+    page = (res.get("data") or {}).get("page") or {}
     return str(page.get("name") or "").strip()
-
-
-def fetch_hoyowiki_entry_portrait(app: str, entry_page_id: str, lang: str = "en-us") -> Optional[str]:
-    page = fetch_hoyowiki_entry_page(app, entry_page_id, lang)
-    portrait_url = str(page.get("header_img_url") or "").strip()
-    return portrait_url or None
 
 
 def _extract_hoyowiki_rarity(entry: Dict[str, Any], game_type: int) -> Optional[str]:
@@ -341,12 +351,7 @@ def resolve_entity_metadata(
             ru_map = fetch_hoyowiki_menu(app, cfg[item_type], "ru-ru")
             for pid, entry in en_map.items():
                 if normalize_name(str(entry.get("name") or "")) == target_norm:
-                    if game_type == 2 and item_type == "CHARACTER":
-                        try:
-                            icon_url = fetch_hoyowiki_entry_portrait(app, pid, "en-us")
-                        except Exception:
-                            icon_url = None
-                    else:
+                    if not (game_type == 2 and item_type == "CHARACTER"):
                         icon_url = str(entry.get("icon_url") or "").strip() or None
                     ru_entry = ru_map.get(pid) or {}
                     ru_cand = str(ru_entry.get("name") or "").strip()
@@ -436,12 +441,80 @@ def is_skewed_zzz_card(image_or_path: Any) -> bool:
     )
 
 
+def is_splash_or_faded_portrait(image_or_path: Any) -> bool:
+    try:
+        from PIL import Image
+    except ImportError as err:
+        raise RuntimeError(
+            "Pillow is required for is_splash_or_faded_portrait(). Install it with: pip install Pillow"
+        ) from err
+
+    if isinstance(image_or_path, Image.Image):
+        rgba = image_or_path.convert("RGBA")
+    else:
+        with Image.open(image_or_path) as opened:
+            rgba = opened.convert("RGBA")
+
+    alpha = rgba.getchannel("A")
+    w, h = alpha.size
+    if w < 16 or h < 16:
+        return False
+
+    bbox = alpha.getbbox()
+    if not bbox:
+        return True
+
+    px = alpha.load()
+    total = w * h
+    opaque = 0
+    semi = 0
+    bottom_semi = 0
+    bottom_y = int(h * 0.75)
+    bottom_total = (h - bottom_y) * w
+    side_semi = 0
+    side_total = 0
+    left_band = int(w * 0.12)
+    right_band = w - left_band
+
+    for y in range(h):
+        for x in range(w):
+            a = px[x, y]
+            in_side = x < left_band or x >= right_band
+            if in_side:
+                side_total += 1
+            if a >= 240:
+                opaque += 1
+            elif 10 <= a <= 245:
+                semi += 1
+                if y >= bottom_y:
+                    bottom_semi += 1
+                if in_side:
+                    side_semi += 1
+
+    opaque_ratio = opaque / total
+    semi_ratio = semi / total
+    bottom_semi_ratio = (bottom_semi / bottom_total) if bottom_total else 0.0
+    side_semi_ratio = (side_semi / side_total) if side_total else 0.0
+    top_margin = bbox[1] / h
+    side_margin = (bbox[0] + (w - bbox[2])) / w
+
+    return (
+        opaque_ratio < 0.40
+        or semi_ratio > 0.14
+        or bottom_semi_ratio > 0.18
+        or side_semi_ratio > 0.18
+        or top_margin > 0.18
+        or side_margin > 0.35
+    )
+
+
 def download_and_format_avatar(
     url: str,
     dest_path: str,
     target_size: Tuple[int, int] = (256, 256),
     referer: Optional[str] = None,
     reject_skewed: bool = False,
+    item_type: Optional[str] = None,
 ) -> int:
     try:
         from PIL import Image
@@ -465,6 +538,8 @@ def download_and_format_avatar(
                 im = im.resize(target_size, Image.Resampling.LANCZOS)
             if reject_skewed and is_skewed_zzz_card(im):
                 raise ValueError(f"Rejected skewed ZZZ card image from {url}")
+            if item_type == "CHARACTER" and is_splash_or_faded_portrait(im):
+                raise ValueError(f"Rejected splash or faded portrait image from {url}")
             im.save(dest_path, format="PNG", optimize=True)
     finally:
         if os.path.exists(temp_file):

@@ -330,16 +330,14 @@ class Stage1ValidationTests(unittest.TestCase):
             wiki_assets,
             "fetch_hoyowiki_menu",
             side_effect=[
-                {"1229": {"entry_page_id": "1229", "name": "Robin", "icon_url": "https://hw.example/robin_skewed.png"}},
-                {},
+                {"100": {"entry_page_id": "100", "name": "Furina", "icon_url": "https://hw.example/furina.png"}},
+                {"100": {"entry_page_id": "100", "name": "Фурина"}},
             ],
-        ), mock.patch.object(wiki_assets, "fetch_hoyowiki_entry_name", return_value="Зарянка"), \
-             mock.patch.object(wiki_assets, "fetch_hoyowiki_entry_portrait", return_value="https://hw.example/robin_portrait.png"), \
-             mock.patch.object(wiki_assets, "fetch_fandom_image_url") as fandom_img_mock:
-            meta = wiki_assets.resolve_entity_metadata(2, "CHARACTER", "Robin")
+        ), mock.patch.object(wiki_assets, "fetch_fandom_image_url") as fandom_img_mock:
+            meta = wiki_assets.resolve_entity_metadata(0, "CHARACTER", "Furina")
 
-        self.assertEqual(meta["name_ru"], "Зарянка")
-        self.assertEqual(meta["icon_url"], "https://hw.example/robin_portrait.png")
+        self.assertEqual(meta["name_ru"], "Фурина")
+        self.assertEqual(meta["icon_url"], "https://hw.example/furina.png")
         self.assertEqual(meta["source"], "hoyowiki")
         fandom_img_mock.assert_not_called()
 
@@ -351,13 +349,19 @@ class Stage1ValidationTests(unittest.TestCase):
                 {},
             ],
         ), mock.patch.object(wiki_assets, "fetch_hoyowiki_entry_name", return_value="Зарянка"), \
-             mock.patch.object(wiki_assets, "fetch_hoyowiki_entry_portrait", return_value=None), \
-             mock.patch.object(wiki_assets, "fetch_fandom_image_url", return_value=("File:Agent Robin Portrait.png", "https://fandom.example/robin_portrait.png")) as fandom_img_mock:
-            zzz_fallback_meta = wiki_assets.resolve_entity_metadata(2, "CHARACTER", "Robin")
+             mock.patch.object(
+                 wiki_assets,
+                 "fetch_fandom_image_url",
+                 return_value=("File:Agent Robin Portrait.png", "https://fandom.example/robin_portrait.png"),
+             ) as fandom_img_mock:
+            zzz_meta = wiki_assets.resolve_entity_metadata(2, "CHARACTER", "Robin")
 
-        self.assertEqual(zzz_fallback_meta["icon_url"], "https://fandom.example/robin_portrait.png")
-        self.assertEqual(zzz_fallback_meta["source"], "hoyowiki")
-        self.assertEqual(wiki_assets.fandom_image_candidates(2, "CHARACTER", "Robin")[0], "File:Agent Robin Portrait.png")
+        self.assertEqual(zzz_meta["name_ru"], "Зарянка")
+        self.assertEqual(zzz_meta["icon_url"], "https://fandom.example/robin_portrait.png")
+        self.assertEqual(zzz_meta["source"], "hoyowiki")
+        self.assertFalse(hasattr(wiki_assets, "fetch_hoyowiki_entry_portrait"))
+        fandom_img_mock.assert_called_once()
+        self.assertEqual(fandom_img_mock.call_args[0][1][0], "File:Agent Robin Portrait.png")
 
         with mock.patch.object(wiki_assets, "fetch_hoyowiki_menu", return_value={}), \
              mock.patch.object(wiki_assets, "fetch_fandom_image_url", return_value=("File:A.png", "https://fandom.example/a.png")), \
@@ -391,6 +395,41 @@ class Stage1ValidationTests(unittest.TestCase):
             self.assertEqual(robin_im.mode, "RGBA")
             self.assertEqual(robin_im.size, (256, 256))
             self.assertFalse(wiki_assets.is_skewed_zzz_card(robin_im))
+            self.assertFalse(wiki_assets.is_splash_or_faded_portrait(robin_im))
+
+    def test_is_splash_or_faded_portrait_rejects_faded_and_sparse_images(self):
+        import io
+        from PIL import Image, ImageDraw
+
+        faded = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+        draw_faded = ImageDraw.Draw(faded)
+        draw_faded.rectangle([16, 0, 240, 191], fill=(255, 255, 255, 255))
+        for y in range(192, 256):
+            alpha_val = max(20, 240 - (y - 192) * 3)
+            draw_faded.line([(16, y), (240, y)], fill=(255, 255, 255, alpha_val))
+        self.assertTrue(wiki_assets.is_splash_or_faded_portrait(faded))
+
+        sparse = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+        draw_sparse = ImageDraw.Draw(sparse)
+        draw_sparse.rectangle([96, 64, 160, 255], fill=(255, 255, 255, 255))
+        self.assertTrue(wiki_assets.is_splash_or_faded_portrait(sparse))
+
+        closeup = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+        draw_close = ImageDraw.Draw(closeup)
+        draw_close.rectangle([16, 0, 240, 255], fill=(255, 255, 255, 255))
+        self.assertFalse(wiki_assets.is_splash_or_faded_portrait(closeup))
+
+        buf = io.BytesIO()
+        faded.save(buf, format="PNG")
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = os.path.join(tmp, "faded.png")
+            with mock.patch.object(wiki_assets, "urlopen_with_retry", return_value=buf.getvalue()):
+                with self.assertRaises(ValueError):
+                    wiki_assets.download_and_format_avatar(
+                        "https://example.com/faded.png",
+                        dest,
+                        item_type="CHARACTER",
+                    )
 
 
 if __name__ == "__main__":

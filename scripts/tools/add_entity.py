@@ -80,6 +80,7 @@ def add_catalog_entity(
                 cfg["target_size"],
                 referer=referer,
                 reject_skewed=(game_type == 2 and item_type == "CHARACTER"),
+                item_type=item_type,
             )
             has_icon = True
             print(f"Found icon ({src_label}): {img_url}")

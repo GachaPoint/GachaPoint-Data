@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-02T14:43:49Z",
+  "updated_at": "2026-12-02T15:09:12Z",
   "games": [
     {
       "game_type": 0,
@@ -7061,7 +7061,7 @@
           "version": "3.4",
           "phase": 1,
           "start_date": "2026-12-02",
-          "end_date": "2027-01-12",
+          "end_date": "2027-01-01",
           "status": "CURRENT",
           "featured_five_stars_ru": [
             "Санбрингер",
@@ -7083,7 +7083,7 @@
           "source_id": "167503",
           "source_type": "official",
           "verification_status": "verified",
-          "verified_at": "2026-12-02T06:00:11Z"
+          "verified_at": "2026-12-02T15:09:04Z"
         },
         {
           "id": "zzz_3_4_2",

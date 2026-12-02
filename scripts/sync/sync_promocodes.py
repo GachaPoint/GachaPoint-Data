@@ -818,6 +818,50 @@ def _merge_featured_pairs(
     return False
 
 
+def reconcile_phase_dates(
+    data: dict,
+    full_patch_keys: Optional[set] = None,
+) -> List[Dict[str, Any]]:
+    adjusted: List[Dict[str, Any]] = []
+    full_patch_keys = full_patch_keys or set()
+    special_types = {"CHRONICLED", "LIGHTRACE", "COLLAB", "EXPANSION", "EXPA_SELECT"}
+
+    for g in data.get("games", []):
+        gt = int(g.get("game_type", 0))
+        banners = g.get("banners", [])
+        phase2_starts: Dict[Tuple[str, str], str] = {}
+        for b in banners:
+            btype = (b.get("type") or "CHARACTER").upper()
+            if btype in special_types:
+                continue
+            version = str(b.get("version") or "").strip()
+            phase = int(b.get("phase") or 0)
+            start_date = b.get("start_date") or ""
+            if version and phase == 2 and parse_date(start_date):
+                existing_s2 = phase2_starts.get((version, btype))
+                if not existing_s2 or start_date < existing_s2:
+                    phase2_starts[(version, btype)] = start_date
+
+        for b in banners:
+            btype = (b.get("type") or "CHARACTER").upper()
+            if btype in special_types:
+                continue
+            version = str(b.get("version") or "").strip()
+            phase = int(b.get("phase") or 0)
+            if phase != 1 or not version:
+                continue
+            if (gt, version, phase, btype) in full_patch_keys:
+                continue
+            p2_start = phase2_starts.get((version, btype))
+            end_date = b.get("end_date") or ""
+            start_date = b.get("start_date") or ""
+            if p2_start and parse_date(end_date) and end_date > p2_start:
+                if not start_date or start_date <= p2_start:
+                    b["end_date"] = p2_start
+                    adjusted.append({**b, "game_type": gt})
+    return adjusted
+
+
 def import_scraped_banners(data: dict, scraped_banners: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     if not scraped_banners:
         return [], []
@@ -827,12 +871,44 @@ def import_scraped_banners(data: dict, scraped_banners: List[Dict[str, Any]]) ->
     for g in games:
         game_dict[g.get("game_type", 0)] = g
 
+    special_types = {"CHRONICLED", "LIGHTRACE", "COLLAB", "EXPANSION", "EXPA_SELECT"}
+    full_patch_keys = {
+        (
+            int(b.get("game_type", 0)),
+            str(b.get("version") or "").strip(),
+            int(b.get("phase") or 0),
+            (b.get("type") or "CHARACTER").upper(),
+        )
+        for b in scraped_banners
+        if b.get("_full_patch_duration")
+    }
+    known_phase2_starts: Dict[Tuple[int, str, str], str] = {}
+    for g in games:
+        gt_existing = int(g.get("game_type", 0))
+        for ex in g.get("banners", []):
+            btype = (ex.get("type") or "CHARACTER").upper()
+            version = str(ex.get("version") or "").strip()
+            s_date = ex.get("start_date") or ""
+            if btype not in special_types and version and int(ex.get("phase") or 0) == 2 and parse_date(s_date):
+                key = (gt_existing, version, btype)
+                if key not in known_phase2_starts or s_date < known_phase2_starts[key]:
+                    known_phase2_starts[key] = s_date
+    for sb in scraped_banners:
+        gt_sb = int(sb.get("game_type", 0))
+        btype = (sb.get("type") or "CHARACTER").upper()
+        version = str(sb.get("version") or "").strip()
+        s_date = sb.get("start_date") or ""
+        if btype not in special_types and version and int(sb.get("phase") or 0) == 2 and parse_date(s_date):
+            key = (gt_sb, version, btype)
+            if key not in known_phase2_starts or s_date < known_phase2_starts[key]:
+                known_phase2_starts[key] = s_date
+
     newly_added = []
     updated = []
 
     for b in scraped_banners:
         gt = b.get("game_type", 0)
-        payload = {k: v for k, v in b.items() if k != "game_type"}
+        payload = {k: v for k, v in b.items() if k not in ("game_type", "_full_patch_duration")}
         if gt not in game_dict:
             new_g = {"game_type": gt, "banners": []}
             games.append(new_g)
@@ -883,6 +959,18 @@ def import_scraped_banners(data: dict, scraped_banners: List[Dict[str, Any]]) ->
                     "source_type", "verification_status",
                 ):
                     value = b.get(key)
+                    if (
+                        key == "end_date"
+                        and value
+                        and int(match.get("phase") or 0) == 1
+                        and (match.get("type") or "CHARACTER").upper() not in special_types
+                    ):
+                        m_ver = str(match.get("version") or "").strip()
+                        m_btype = (match.get("type") or "CHARACTER").upper()
+                        if (int(gt), m_ver, 1, m_btype) not in full_patch_keys:
+                            p2_start = known_phase2_starts.get((int(gt), m_ver, m_btype))
+                            if p2_start and value > p2_start:
+                                value = p2_start
                     if value is not None and match.get(key) != value:
                         if key in ("start_date", "end_date") and match.get(key) and is_date_jitter(match.get(key), value):
                             continue
@@ -920,6 +1008,13 @@ def import_scraped_banners(data: dict, scraped_banners: List[Dict[str, Any]]) ->
 
         if changed:
             updated.append({**match, "game_type": gt})
+
+    adjusted = reconcile_phase_dates(data, full_patch_keys)
+    if adjusted:
+        existing_updated_ids = {(int(u.get("game_type", 0)), u.get("id")) for u in updated}
+        for adj in adjusted:
+            if (int(adj.get("game_type", 0)), adj.get("id")) not in existing_updated_ids:
+                updated.append(adj)
 
     for g in games:
         g["banners"] = sorted(
@@ -1374,6 +1469,8 @@ def main():
 
             if weapon_banners_list:
                 import_scraped_banners(weapon_banner_data, weapon_banners_list)
+            reconcile_phase_dates(weapon_banner_data)
+            reconcile_phase_dates(banner_data)
             weapon_banner_data = moderate_banners(weapon_banner_data)
             banner_data = moderate_banners(banner_data)
             pending_banners = quarantine_unverified_banners(banner_data)

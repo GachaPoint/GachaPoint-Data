@@ -760,6 +760,120 @@ class Stage5BannerParserSnapshotTests(unittest.TestCase):
         self.assertEqual(weapons[1]["featured_five_stars_en"], ["Gift of Stardust"])
         self.assertEqual(weapons[1]["featured_four_stars_en"], ["Collision Potential", "Standard Blocking Technique"])
 
+    def test_phase_one_end_date_trimmed_to_phase_two_start_unless_explicit_full_patch(self):
+        char_data = {
+            "schema_version": 1,
+            "games": [
+                {
+                    "game_type": 2,
+                    "banners": [
+                        {
+                            "id": "zzz_3_4_1",
+                            "type": "CHARACTER",
+                            "version": "3.4",
+                            "phase": 1,
+                            "start_date": "2026-12-02",
+                            "end_date": "2027-01-12",
+                            "status": "CURRENT",
+                            "featured_five_stars_ru": ["Санбрингер"],
+                            "featured_five_stars_en": ["Sunbringer"],
+                            "featured_four_stars_ru": [],
+                            "featured_four_stars_en": [],
+                            "source_type": "official",
+                            "verification_status": "verified",
+                        }
+                    ],
+                }
+            ],
+        }
+        scraped_chars = [
+            {
+                "id": "zzz_3_4_1",
+                "type": "CHARACTER",
+                "game_type": 2,
+                "version": "3.4",
+                "phase": 1,
+                "start_date": "2026-12-02",
+                "end_date": "2027-01-12",
+                "featured_five_stars_ru": ["Санбрингер"],
+                "featured_five_stars_en": ["Sunbringer"],
+                "featured_four_stars_ru": [],
+                "featured_four_stars_en": [],
+                "source_type": "official",
+                "verification_status": "verified",
+            },
+            {
+                "id": "zzz_3_4_2",
+                "type": "CHARACTER",
+                "game_type": 2,
+                "version": "3.4",
+                "phase": 2,
+                "start_date": "2027-01-01",
+                "end_date": "2027-01-12",
+                "featured_five_stars_ru": ["Элис Таймфилд"],
+                "featured_five_stars_en": ["Alice Thymefield"],
+                "featured_four_stars_ru": [],
+                "featured_four_stars_en": [],
+                "source_type": "trusted_api",
+                "verification_status": "verified",
+            },
+        ]
+        import_scraped_banners(char_data, scraped_chars)
+        by_id = {b["id"]: b for b in char_data["games"][0]["banners"]}
+        self.assertEqual(by_id["zzz_3_4_1"]["end_date"], "2027-01-01")
+        self.assertEqual(by_id["zzz_3_4_2"]["start_date"], "2027-01-01")
+
+        _added, updated_again = import_scraped_banners(char_data, [scraped_chars[0]])
+        self.assertEqual(updated_again, [])
+        self.assertEqual(char_data["games"][0]["banners"][0]["end_date"], "2027-01-01")
+
+        weapon_data = {"schema_version": 1, "games": [{"game_type": 2, "banners": []}]}
+        scraped_weapons = [
+            {
+                "id": "zzz_weapon_3_4_1",
+                "type": "WEAPON",
+                "game_type": 2,
+                "version": "3.4",
+                "phase": 1,
+                "start_date": "2026-12-02",
+                "end_date": "2027-01-12",
+                "featured_five_stars_ru": ["Огнедышащий мираж"],
+                "featured_five_stars_en": ["Dragonfire Mirage"],
+                "featured_four_stars_ru": [],
+                "featured_four_stars_en": [],
+                "source_type": "official",
+                "verification_status": "verified",
+            },
+            {
+                "id": "zzz_weapon_3_4_2",
+                "type": "WEAPON",
+                "game_type": 2,
+                "version": "3.4",
+                "phase": 2,
+                "start_date": "2027-01-01",
+                "end_date": "2027-01-12",
+                "featured_five_stars_ru": ["Gift of Stardust"],
+                "featured_five_stars_en": ["Gift of Stardust"],
+                "featured_four_stars_ru": [],
+                "featured_four_stars_en": [],
+                "source_type": "trusted_api",
+                "verification_status": "verified",
+            },
+        ]
+        import_scraped_banners(weapon_data, scraped_weapons)
+        w_by_id = {b["id"]: b for b in weapon_data["games"][0]["banners"]}
+        self.assertEqual(w_by_id["zzz_weapon_3_4_1"]["end_date"], "2027-01-01")
+
+        explicit_data = {"schema_version": 1, "games": [{"game_type": 2, "banners": []}]}
+        explicit_banners = [
+            {**scraped_chars[0], "_full_patch_duration": True},
+            scraped_chars[1],
+        ]
+        import_scraped_banners(explicit_data, explicit_banners)
+        ex_by_id = {b["id"]: b for b in explicit_data["games"][0]["banners"]}
+        self.assertEqual(ex_by_id["zzz_3_4_1"]["end_date"], "2027-01-12")
+        self.assertNotIn("_full_patch_duration", ex_by_id["zzz_3_4_1"])
+
 
 if __name__ == "__main__":
     unittest.main()

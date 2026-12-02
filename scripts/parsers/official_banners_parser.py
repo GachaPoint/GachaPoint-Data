@@ -93,6 +93,12 @@ RU_MONTHS = {
 TAG_RE = re.compile(r"<[^>]+>")
 DATE_RE = re.compile(r"(\d{4})[/-](\d{1,2})[/-](\d{1,2})")
 VERSION_RE = re.compile(r"(?:Version|версии)\s*(\d+\.\d+)", re.IGNORECASE)
+FULL_PATCH_BANNER_RE = re.compile(
+    r"(?:entire|whole|throughout|all\s+of|full\s+duration\s+of)\s+(?:the\s+)?(?:Version|patch)\s*\d+\.\d+"
+    r"|lasts?\s+(?:for\s+)?(?:the\s+)?(?:entire|whole|full)\s+(?:Version|patch)"
+    r"|(?:весь\s+патч|всю\s+версию|на\s+протяжении\s+всей\s+версии)",
+    re.IGNORECASE,
+)
 GS_CHAR_RE = re.compile(
     r'"([^"]+)"\s+([A-Z][A-Za-z0-9\'. •-]+?)\s+\((Anemo|Geo|Electro|Dendro|Hydro|Pyro|Cryo)\)'
 )
@@ -964,6 +970,8 @@ def parse_zzz_data(
                     catalog_path=catalog_path,
                 )
                 if banner:
+                    if FULL_PATCH_BANNER_RE.search(section_content or ""):
+                        banner["_full_patch_duration"] = True
                     banners.append(banner)
                     p_title = patch_titles.get(version, "")
                     existing_patch = patches.get(version)
@@ -1007,6 +1015,8 @@ def parse_zzz_data(
                     banner_type="WEAPON",
                 )
                 if w_banner:
+                    if FULL_PATCH_BANNER_RE.search(section_content or ""):
+                        w_banner["_full_patch_duration"] = True
                     banners.append(w_banner)
 
     return banners, patches
@@ -1291,6 +1301,8 @@ def _parse_hsr_ingame_announcements(
                     catalog_path=catalog_path,
                 )
                 if banner:
+                    if FULL_PATCH_BANNER_RE.search(content or ""):
+                        banner["_full_patch_duration"] = True
                     banners.append(banner)
     except Exception as error:
         print(f"[OfficialParser] HSR in-game announcement fetch failed: {error}")

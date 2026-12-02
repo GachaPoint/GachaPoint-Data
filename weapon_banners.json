@@ -5375,7 +5375,7 @@
           "version": "4.0",
           "phase": 1,
           "start_date": "2026-02-13",
-          "end_date": "2026-03-24",
+          "end_date": "2026-03-03",
           "status": "EXPIRED",
           "featured_five_stars_ru": [
             "Когда она решилась увидеть"
@@ -5435,7 +5435,7 @@
           "version": "4.1",
           "phase": 1,
           "start_date": "2026-03-25",
-          "end_date": "2026-04-21",
+          "end_date": "2026-04-08",
           "status": "EXPIRED",
           "featured_five_stars_ru": [
             "Эпилог лжи",
@@ -6440,7 +6440,7 @@
           "version": "2.5",
           "phase": 1,
           "start_date": "2025-12-30",
-          "end_date": "2026-02-05",
+          "end_date": "2026-01-21",
           "status": "EXPIRED",
           "featured_five_stars_ru": [
             "Проблеск в облаках",
@@ -6834,7 +6834,7 @@
           "version": "3.4",
           "phase": 1,
           "start_date": "2026-12-02",
-          "end_date": "2027-01-12",
+          "end_date": "2027-01-01",
           "status": "CURRENT",
           "featured_five_stars_ru": [
             "Огнедышащий мираж",
@@ -6850,7 +6850,7 @@
           "source_id": "167503",
           "source_type": "official",
           "verification_status": "verified",
-          "verified_at": "2026-12-01T14:13:47Z"
+          "verified_at": "2026-12-02T15:09:04Z"
         },
         {
           "id": "zzz_weapon_3_4_2",
@@ -7178,5 +7178,5 @@
       ]
     }
   ],
-  "updated_at": "2026-12-02T08:04:53Z"
+  "updated_at": "2026-12-02T15:09:12Z"
 }

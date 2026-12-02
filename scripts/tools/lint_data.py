@@ -380,13 +380,7 @@ def lint_banners(
 
                 if da_start < db_end and db_start < da_end:
                     msg = f"{filename} Game {gt}: banners '{a.get('id')}' and '{b.get('id')}' overlap without a special type"
-                    same_version_parallel = (
-                        a.get("version") == b.get("version")
-                        and a.get("phase") is not None
-                        and b.get("phase") is not None
-                        and a.get("phase") != b.get("phase")
-                    )
-                    if (is_weapon_dataset or same_version_parallel) and advisories is not None:
+                    if is_weapon_dataset and advisories is not None:
                         advisories.append(msg)
                     else:
                         warnings.append(msg)

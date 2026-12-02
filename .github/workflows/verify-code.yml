@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m scripts.sync.sync_promocodes --no-scrape --no-verify
+          python -m scripts.sync.sync_promocodes --scope codes --no-scrape --no-verify
 
       - name: Validate datasets
         shell: bash
@@ -80,7 +80,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          for file in promocodes.json quarantine_codes.json code_checks.json pending_banners.json; do
+          for file in promocodes.json quarantine_codes.json code_checks.json QUARANTINE_CODES.md; do
             if [ -f "$file" ]; then
               git add "$file"
             fi
@@ -88,23 +88,10 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes detected."
           else
-            git commit -m "chore(data): verify promo code $CODE [skip ci]"
+            git commit -m "chore(data): verify promo code $CODE"
             git pull --rebase origin main
             git push
           fi
-
-      - name: Sync legacy mirror for v0.3.2 clients
-        shell: bash
-        env:
-          LEGACY_MIRROR_TOKEN: ${{ secrets.LEGACY_MIRROR_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [ -z "${LEGACY_MIRROR_TOKEN:-}" ]; then
-            echo "LEGACY_MIRROR_TOKEN is not set" >&2
-            exit 1
-          fi
-          git config --local --unset-all http.https://github.com/.extraheader || true
-          git push --force "https://x-access-token:${LEGACY_MIRROR_TOKEN}@github.com/MenshovAnton/GachaPoint-Data.git" HEAD:main
 
       - name: Notify Telegram on Failure
         if: failure()

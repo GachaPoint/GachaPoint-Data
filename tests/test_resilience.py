@@ -321,5 +321,132 @@ class FailClosedSyncTests(unittest.TestCase):
                 self.assertEqual(banners_before, f.read())
 
 
+class ScopeIsolationTests(unittest.TestCase):
+    def test_scope_codes_ignores_banners_and_never_calls_banner_scrapers(self):
+        old_created = (datetime.now(timezone.utc) - timedelta(days=60)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            _seed_workspace(tmp_dir, old_created)
+            banners_path = os.path.join(tmp_dir, "banners_schedule.json")
+            weapon_path = os.path.join(tmp_dir, "weapon_banners.json")
+            pending_banners_path = os.path.join(tmp_dir, "pending_banners.json")
+            with open(banners_path, "rb") as f:
+                banners_before = f.read()
+            with open(weapon_path, "rb") as f:
+                weapon_before = f.read()
+            with open(pending_banners_path, "rb") as f:
+                pending_before = f.read()
+
+            new_code = {
+                "id": "ennead_0_scopetest1",
+                "game_type": 0,
+                "code": "SCOPETEST1",
+                "rewards_description_ru": "60 Камней Истока",
+                "rewards_description_en": "60 Primogems",
+                "reward_types": ["PRIMOGEM"],
+                "status": "ACTIVE",
+                "expires_at": None,
+                "expiry_confidence": "unknown",
+                "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
+                "source_type": "trusted_api",
+                "verification_status": "verified",
+                "verified_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "is_stream": False,
+                "is_active": True,
+            }
+
+            with mock.patch.object(sync_promocodes, "ROOT_DIR", tmp_dir), \
+                 mock.patch.object(sync_promocodes, "parse_all_games", return_value=[]), \
+                 mock.patch.object(sync_promocodes, "parse_ennead_codes", return_value=[new_code]), \
+                 mock.patch.object(sync_promocodes, "verify_candidates", return_value=[]), \
+                 mock.patch.object(sync_promocodes, "notify_new_codes"), \
+                 mock.patch.object(sync_promocodes, "parse_all_official_data") as official_mock, \
+                 mock.patch.object(sync_promocodes, "parse_ennead_banners") as ennead_banners_mock, \
+                 mock.patch.object(sync_promocodes, "moderate_banners") as mod_banners_mock, \
+                 mock.patch.object(sync_promocodes, "save_pending_banners") as save_pending_mock, \
+                 mock.patch.object(sys, "argv", ["sync_promocodes.py", "--scope", "codes"]):
+                sync_promocodes.main()
+
+            official_mock.assert_not_called()
+            ennead_banners_mock.assert_not_called()
+            mod_banners_mock.assert_not_called()
+            save_pending_mock.assert_not_called()
+
+            with open(banners_path, "rb") as f:
+                self.assertEqual(banners_before, f.read())
+            with open(weapon_path, "rb") as f:
+                self.assertEqual(weapon_before, f.read())
+            with open(pending_banners_path, "rb") as f:
+                self.assertEqual(pending_before, f.read())
+
+            with open(os.path.join(tmp_dir, "promocodes.json"), "r", encoding="utf-8") as f:
+                saved_promos = json.load(f)
+            self.assertIn("SCOPETEST1", {c["code"] for c in saved_promos["codes"]})
+
+    def test_scope_banners_ignores_promocodes_and_never_calls_promo_scrapers(self):
+        old_created = (datetime.now(timezone.utc) - timedelta(days=60)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            _seed_workspace(tmp_dir, old_created)
+            promo_path = os.path.join(tmp_dir, "promocodes.json")
+            quarantine_path = os.path.join(tmp_dir, "quarantine_codes.json")
+            with open(promo_path, "rb") as f:
+                promo_before = f.read()
+            with open(quarantine_path, "rb") as f:
+                quarantine_before = f.read()
+
+            official_banner = {
+                "id": "genshin_9_9_1",
+                "type": "CHARACTER",
+                "game_type": 0,
+                "version": "9.9",
+                "phase": 1,
+                "start_date": "2027-02-01",
+                "end_date": "2027-02-21",
+                "status": "ANNOUNCED",
+                "featured_five_stars_ru": ["Тестовый персонаж"],
+                "featured_five_stars_en": ["Test Character"],
+                "featured_four_stars_ru": [],
+                "featured_four_stars_en": [],
+                "source_url": "https://genshin.hoyoverse.com/en/news/detail/999",
+                "source_id": "999",
+                "source_type": "official",
+                "verification_status": "verified",
+                "verified_at": "2026-12-02T00:00:00Z",
+            }
+
+            with mock.patch.object(sync_promocodes, "ROOT_DIR", tmp_dir), \
+                 mock.patch.object(sync_promocodes, "parse_all_games") as fandom_mock, \
+                 mock.patch.object(sync_promocodes, "parse_ennead_codes") as ennead_codes_mock, \
+                 mock.patch.object(sync_promocodes, "verify_candidates") as verify_mock, \
+                 mock.patch.object(sync_promocodes, "moderate_promocodes") as mod_promos_mock, \
+                 mock.patch.object(sync_promocodes, "save_quarantined_codes") as save_quarantine_mock, \
+                 mock.patch.object(
+                     sync_promocodes,
+                     "parse_all_official_data",
+                     return_value={"banners": [official_banner], "weapon_banners": [], "patches": {}, "errors": {}},
+                 ), \
+                 mock.patch.object(sync_promocodes, "parse_ennead_banners", return_value=[]), \
+                 mock.patch.object(sync_promocodes, "notify_new_banners"), \
+                 mock.patch.object(sys, "argv", ["sync_promocodes.py", "--scope", "banners"]):
+                sync_promocodes.main()
+
+            fandom_mock.assert_not_called()
+            ennead_codes_mock.assert_not_called()
+            verify_mock.assert_not_called()
+            mod_promos_mock.assert_not_called()
+            save_quarantine_mock.assert_not_called()
+
+            with open(promo_path, "rb") as f:
+                self.assertEqual(promo_before, f.read())
+            with open(quarantine_path, "rb") as f:
+                self.assertEqual(quarantine_before, f.read())
+            self.assertFalse(os.path.exists(os.path.join(tmp_dir, "QUARANTINE_CODES.md")))
+
+            with open(os.path.join(tmp_dir, "banners_schedule.json"), "r", encoding="utf-8") as f:
+                saved_banners = json.load(f)
+            banner_ids = {b["id"] for b in saved_banners["games"][0]["banners"]}
+            self.assertIn("genshin_9_9_1", banner_ids)
+
+
 if __name__ == "__main__":
     unittest.main()

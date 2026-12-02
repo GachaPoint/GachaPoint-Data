@@ -1,0 +1,78 @@
+name: Sync Banners Schedule
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: data-sync-banners
+  cancel-in-progress: false
+
+jobs:
+  sync-banners:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run banners sync
+        shell: bash
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          set -euo pipefail
+          python -m scripts.sync.sync_promocodes --scope banners
+
+      - name: Validate standard pools
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m scripts.tools.apply_standard_pools --check
+
+      - name: Run lint and integrity validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m scripts.tools.lint_data --strict
+
+      - name: Run unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests
+
+      - name: Create Pull Request for banner changes
+        uses: peter-evans/create-pull-request@v7
+        with:
+          add-paths: |
+            banners_schedule.json
+            weapon_banners.json
+            pending_banners.json
+          branch: sync/banners-schedule
+          commit-message: 'chore(data): auto-sync banners schedule'
+          title: 'chore(data): sync banners schedule'
+          body: 'Automated daily sync of `banners_schedule.json`, `weapon_banners.json`, and `pending_banners.json`.'
+          labels: banners-sync
+          delete-branch: true
+
+      - name: Notify Telegram on Failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m scripts.lib.notify --failure "GitHub Actions sync-banners workflow failed. Run ID: $GITHUB_RUN_ID"

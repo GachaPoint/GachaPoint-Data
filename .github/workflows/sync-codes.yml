@@ -1,8 +1,7 @@
-name: Sync Promocodes and Schedule
+name: Sync Promo Codes
 
 on:
   schedule:
-    # Run every 3 hours at a fixed off-peak minute
     - cron: '23 */3 * * *'
   workflow_dispatch:
 
@@ -10,13 +9,13 @@ permissions:
   contents: write
 
 concurrency:
-  group: data-sync
+  group: data-sync-codes
   cancel-in-progress: false
 
 jobs:
-  sync:
+  sync-codes:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,32 +27,26 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Run parser tests
+      - name: Run promo code tests
         shell: bash
         run: |
           set -euo pipefail
-          python -m unittest tests/test_parsers.py tests/test_official_codes.py
+          python -m unittest tests/test_official_codes.py tests/test_parsers.py tests/test_resilience.py
 
-      - name: Run sync and scraping script
+      - name: Run promo codes sync
         shell: bash
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           set -euo pipefail
-          python -m scripts.sync.sync_promocodes
+          python -m scripts.sync.sync_promocodes --scope codes
 
-      - name: Run data quality tests
+      - name: Run unit tests
         shell: bash
         run: |
           set -euo pipefail
           python -m unittest discover -s tests
-
-      - name: Validate standard pools
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m scripts.tools.apply_standard_pools --check
 
       - name: Run lint and integrity validation
         shell: bash
@@ -67,8 +60,8 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add promocodes.json banners_schedule.json game_catalog.json avatars/
-          for file in weapon_banners.json standard_pools.json pending_banners.json quarantine_codes.json code_checks.json; do
+          git add promocodes.json
+          for file in quarantine_codes.json QUARANTINE_CODES.md code_checks.json pending_codes.json; do
             if [ -f "$file" ]; then
               git add "$file"
             fi
@@ -76,23 +69,10 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes detected."
           else
-            git commit -m "chore(data): auto-clean & sync promocodes, banners and catalog [skip ci]"
+            git commit -m "chore(data): auto-sync promo codes"
             git pull --rebase origin main
             git push
           fi
-
-      - name: Sync legacy mirror for v0.3.2 clients
-        shell: bash
-        env:
-          LEGACY_MIRROR_TOKEN: ${{ secrets.LEGACY_MIRROR_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [ -z "${LEGACY_MIRROR_TOKEN:-}" ]; then
-            echo "LEGACY_MIRROR_TOKEN is not set" >&2
-            exit 1
-          fi
-          git config --local --unset-all http.https://github.com/.extraheader || true
-          git push --force "https://x-access-token:${LEGACY_MIRROR_TOKEN}@github.com/MenshovAnton/GachaPoint-Data.git" HEAD:main
 
       - name: Notify Telegram on Failure
         if: failure()
@@ -100,4 +80,4 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          python -m scripts.lib.notify --failure "GitHub Actions sync workflow execution failed on runner. Run ID: $GITHUB_RUN_ID"
+          python -m scripts.lib.notify --failure "GitHub Actions sync-codes workflow failed. Run ID: $GITHUB_RUN_ID"

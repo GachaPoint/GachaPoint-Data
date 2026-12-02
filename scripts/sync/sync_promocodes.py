@@ -1116,7 +1116,18 @@ def main():
     parser.add_argument("--stream", action="store_true", help="Flag code as livestream reward")
     parser.add_argument("--no-scrape", action="store_true", help="Skip web scraping step")
     parser.add_argument("--no-verify", action="store_true", help="Skip official promo-code verification")
+    parser.add_argument(
+        "--scope",
+        choices=("all", "codes", "banners"),
+        default="all",
+        help="Limit sync execution to codes, banners, or all",
+    )
     args = parser.parse_args()
+    if args.add_code and args.scope == "banners":
+        parser.error("--add-code cannot be used with --scope banners")
+
+    run_codes = args.scope in ("all", "codes")
+    run_banners = args.scope in ("all", "banners")
 
     base_dir = ROOT_DIR
     promocodes_file = os.path.join(base_dir, "promocodes.json")
@@ -1124,159 +1135,157 @@ def main():
     pending_file = os.path.join(base_dir, "pending_codes.json")
 
     try:
-        promo_data = load_json(promocodes_file, {"schema_version": 1, "codes": []})
         all_new_codes = []
-        quarantined_codes = []
-        expired_scraped_keys = set()
-
-        active_scraped_keys: Optional[set] = None
-        promo_scrape_incomplete = args.no_scrape
-
-        if not args.no_scrape:
-            print("Running automated web scraping for Genshin, HSR, ZZZ and HI3...")
-            scraped = []
-            fandom_failed = False
-            fandom_errors: Dict[int, str] = {}
-            ennead_failed = False
-            ennead_errors: Dict[int, str] = {}
-
-            if fandom_parser is not None and hasattr(fandom_parser, "LAST_SCRAPE_ERRORS"):
-                fandom_parser.LAST_SCRAPE_ERRORS.clear()
-            try:
-                fandom_codes = parse_all_games()
-                scraped.extend(fandom_codes)
-                if fandom_parser is not None and hasattr(fandom_parser, "LAST_SCRAPE_ERRORS"):
-                    fandom_errors = dict(fandom_parser.LAST_SCRAPE_ERRORS)
-                if len(fandom_errors) >= 4:
-                    fandom_failed = True
-            except Exception as e:
-                fandom_failed = True
-                fandom_errors = {-1: str(e)}
-
-            if ennead_parser is not None and hasattr(ennead_parser, "LAST_CODE_ERRORS"):
-                ennead_parser.LAST_CODE_ERRORS.clear()
-            try:
-                ennead_codes = parse_ennead_codes()
-                scraped.extend(ennead_codes)
-                if ennead_parser is not None and hasattr(ennead_parser, "LAST_CODE_ERRORS"):
-                    ennead_errors = dict(ennead_parser.LAST_CODE_ERRORS)
-                if len(ennead_errors) >= 4:
-                    ennead_failed = True
-            except Exception as ee:
-                ennead_failed = True
-                ennead_errors = {-1: str(ee)}
-
-            if fandom_failed and ennead_failed:
-                emit_gha_error(
-                    f"All promo code scrapers failed (fandom={fandom_errors}, ennead={ennead_errors}). "
-                    "Aborting without overwriting promocodes.json."
-                )
-                sys.exit(1)
-
-            if fandom_failed or ennead_failed or fandom_errors or ennead_errors:
-                promo_scrape_incomplete = True
-                emit_gha_warning(
-                    f"Partial promo code scrape failure (fandom={fandom_errors}, ennead={ennead_errors}). "
-                    "Absence-based expiration disabled; continuing with surviving sources."
-                )
-
-            expired_scraped_keys = {
-                (int(item.get("game_type", 0)), (item.get("code") or "").strip().upper())
-                for item in scraped
-                if item.get("status") == "EXPIRED"
-            }
-            if not promo_scrape_incomplete:
-                active_scraped_keys = {
-                    (int(item.get("game_type", 0)), (item.get("code") or "").strip().upper())
-                    for item in scraped
-                    if item.get("status") != "EXPIRED"
-                }
-            new_scraped, quarantined_codes = import_scraped_codes(promo_data, scraped)
-            all_new_codes.extend(new_scraped)
-
-        _, pending_added = import_pending_codes(promo_data, pending_file)
-        all_new_codes.extend(pending_added)
-
-        if args.add_code:
-            g_type = int(args.add_code[0])
-            raw_code = args.add_code[1].strip().upper()
-            rewards = args.add_code[2]
-            status = args.add_code[3].upper()
-            now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-            new_entry = {
-                "id": f"manual_{g_type}_{raw_code.lower()}",
-                "game_type": g_type,
-                "code": raw_code,
-                "rewards_description_ru": rewards,
-                "rewards_description_en": rewards,
-                "reward_types": ["PRIMOGEM"] if g_type == 0 else ["JADE"] if g_type == 1 else ["POLYCHROME"] if g_type == 2 else ["CRYSTAL"],
-                "status": "STREAM" if args.stream else status,
-                "expires_at": (datetime.now(timezone.utc) + timedelta(hours=16)).strftime("%Y-%m-%dT%H:%M:%SZ") if args.stream else None,
-                "created_at": now_iso,
-                "is_stream": args.stream,
-                "is_active": True
-            }
-            promo_data.setdefault("codes", []).append(new_entry)
-            all_new_codes.append(new_entry)
-            print(f"Manually added code {raw_code} for game {g_type}")
-
-        existing_quarantine = load_json(
-            os.path.join(base_dir, "quarantine_codes.json"),
-            {"schema_version": 1, "codes": []},
-        ).get("codes", [])
-        existing_quarantine_keys = {
-            (int(c.get("game_type", 0)), (c.get("code") or "").strip().upper())
-            for c in existing_quarantine
-        }
-        quarantined_codes = merge_quarantine(existing_quarantine, quarantined_codes)
-
-        if not args.no_verify:
-            candidates = [
-                code for code in promo_data.get("codes", [])
-                if (code.get("status") or "").upper() in ("ACTIVE", "STREAM", "NEW")
-                and code.get("verification_status") != "verified"
-            ]
-            candidates.extend(quarantined_codes)
-            try:
-                now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-                results = verify_candidates(candidates)
-                quarantined_codes, verified_by_official, review_items = apply_official_verification(
-                    promo_data, quarantined_codes, results, now_iso
-                )
-                all_new_codes.extend(verified_by_official)
-            except Exception as e:
-                promo_scrape_incomplete = True
-                active_scraped_keys = None
-                emit_gha_warning(f"Official code verification encountered an error: {e}")
-
-        promo_data = moderate_promocodes(promo_data, active_scraped_keys)
-        quarantined_codes.extend(quarantine_unverified_codes(promo_data))
-        quarantined_codes = merge_quarantine([], quarantined_codes)
-        quarantined_codes = prune_quarantined_codes(
-            quarantined_codes, promo_data, expired_scraped_keys
-        )
-        published_promo_keys = {
-            (int(c.get("game_type", 0)), (c.get("code") or "").strip().upper())
-            for c in promo_data.get("codes", [])
-        }
-
-        newly_quarantined_codes = [
-            c for c in quarantined_codes
-            if (int(c.get("game_type", 0)), (c.get("code") or "").strip().upper()) not in existing_quarantine_keys
-        ]
-
-        has_banners = os.path.exists(banners_file)
-        banner_data = None
-        weapon_banner_data = None
-        weapon_banners_file = os.path.join(base_dir, "weapon_banners.json")
-        pending_banners: List[Dict[str, Any]] = []
-        published_banner_keys = set()
+        newly_quarantined_codes = []
         new_pending_banners: List[Dict[str, Any]] = []
         newly_added_banners: List[Dict[str, Any]] = []
 
+        if run_codes:
+            promo_data = load_json(promocodes_file, {"schema_version": 1, "codes": []})
+            quarantined_codes = []
+            expired_scraped_keys = set()
+
+            active_scraped_keys: Optional[set] = None
+            promo_scrape_incomplete = args.no_scrape
+
+            if not args.no_scrape:
+                print("Running automated web scraping for Genshin, HSR, ZZZ and HI3...")
+                scraped = []
+                fandom_failed = False
+                fandom_errors: Dict[int, str] = {}
+                ennead_failed = False
+                ennead_errors: Dict[int, str] = {}
+
+                if fandom_parser is not None and hasattr(fandom_parser, "LAST_SCRAPE_ERRORS"):
+                    fandom_parser.LAST_SCRAPE_ERRORS.clear()
+                try:
+                    fandom_codes = parse_all_games()
+                    scraped.extend(fandom_codes)
+                    if fandom_parser is not None and hasattr(fandom_parser, "LAST_SCRAPE_ERRORS"):
+                        fandom_errors = dict(fandom_parser.LAST_SCRAPE_ERRORS)
+                    if len(fandom_errors) >= 4:
+                        fandom_failed = True
+                except Exception as e:
+                    fandom_failed = True
+                    fandom_errors = {-1: str(e)}
+
+                if ennead_parser is not None and hasattr(ennead_parser, "LAST_CODE_ERRORS"):
+                    ennead_parser.LAST_CODE_ERRORS.clear()
+                try:
+                    ennead_codes = parse_ennead_codes()
+                    scraped.extend(ennead_codes)
+                    if ennead_parser is not None and hasattr(ennead_parser, "LAST_CODE_ERRORS"):
+                        ennead_errors = dict(ennead_parser.LAST_CODE_ERRORS)
+                    if len(ennead_errors) >= 4:
+                        ennead_failed = True
+                except Exception as ee:
+                    ennead_failed = True
+                    ennead_errors = {-1: str(ee)}
+
+                if fandom_failed and ennead_failed:
+                    emit_gha_error(
+                        f"All promo code scrapers failed (fandom={fandom_errors}, ennead={ennead_errors}). "
+                        "Aborting without overwriting promocodes.json."
+                    )
+                    sys.exit(1)
+
+                if fandom_failed or ennead_failed or fandom_errors or ennead_errors:
+                    promo_scrape_incomplete = True
+                    emit_gha_warning(
+                        f"Partial promo code scrape failure (fandom={fandom_errors}, ennead={ennead_errors}). "
+                        "Absence-based expiration disabled; continuing with surviving sources."
+                    )
+
+                expired_scraped_keys = {
+                    (int(item.get("game_type", 0)), (item.get("code") or "").strip().upper())
+                    for item in scraped
+                    if item.get("status") == "EXPIRED"
+                }
+                if not promo_scrape_incomplete:
+                    active_scraped_keys = {
+                        (int(item.get("game_type", 0)), (item.get("code") or "").strip().upper())
+                        for item in scraped
+                        if item.get("status") != "EXPIRED"
+                    }
+                new_scraped, quarantined_codes = import_scraped_codes(promo_data, scraped)
+                all_new_codes.extend(new_scraped)
+
+            _, pending_added = import_pending_codes(promo_data, pending_file)
+            all_new_codes.extend(pending_added)
+
+            if args.add_code:
+                g_type = int(args.add_code[0])
+                raw_code = args.add_code[1].strip().upper()
+                rewards = args.add_code[2]
+                status = args.add_code[3].upper()
+                now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+                new_entry = {
+                    "id": f"manual_{g_type}_{raw_code.lower()}",
+                    "game_type": g_type,
+                    "code": raw_code,
+                    "rewards_description_ru": rewards,
+                    "rewards_description_en": rewards,
+                    "reward_types": ["PRIMOGEM"] if g_type == 0 else ["JADE"] if g_type == 1 else ["POLYCHROME"] if g_type == 2 else ["CRYSTAL"],
+                    "status": "STREAM" if args.stream else status,
+                    "expires_at": (datetime.now(timezone.utc) + timedelta(hours=16)).strftime("%Y-%m-%dT%H:%M:%SZ") if args.stream else None,
+                    "created_at": now_iso,
+                    "is_stream": args.stream,
+                    "is_active": True
+                }
+                promo_data.setdefault("codes", []).append(new_entry)
+                all_new_codes.append(new_entry)
+                print(f"Manually added code {raw_code} for game {g_type}")
+
+            existing_quarantine = load_json(
+                os.path.join(base_dir, "quarantine_codes.json"),
+                {"schema_version": 1, "codes": []},
+            ).get("codes", [])
+            existing_quarantine_keys = {
+                (int(c.get("game_type", 0)), (c.get("code") or "").strip().upper())
+                for c in existing_quarantine
+            }
+            quarantined_codes = merge_quarantine(existing_quarantine, quarantined_codes)
+
+            if not args.no_verify:
+                candidates = [
+                    code for code in promo_data.get("codes", [])
+                    if (code.get("status") or "").upper() in ("ACTIVE", "STREAM", "NEW")
+                    and code.get("verification_status") != "verified"
+                ]
+                candidates.extend(quarantined_codes)
+                try:
+                    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                    results = verify_candidates(candidates)
+                    quarantined_codes, verified_by_official, review_items = apply_official_verification(
+                        promo_data, quarantined_codes, results, now_iso
+                    )
+                    all_new_codes.extend(verified_by_official)
+                except Exception as e:
+                    promo_scrape_incomplete = True
+                    active_scraped_keys = None
+                    emit_gha_warning(f"Official code verification encountered an error: {e}")
+
+            promo_data = moderate_promocodes(promo_data, active_scraped_keys)
+            quarantined_codes.extend(quarantine_unverified_codes(promo_data))
+            quarantined_codes = merge_quarantine([], quarantined_codes)
+            quarantined_codes = prune_quarantined_codes(
+                quarantined_codes, promo_data, expired_scraped_keys
+            )
+            published_promo_keys = {
+                (int(c.get("game_type", 0)), (c.get("code") or "").strip().upper())
+                for c in promo_data.get("codes", [])
+            }
+
+            newly_quarantined_codes = [
+                c for c in quarantined_codes
+                if (int(c.get("game_type", 0)), (c.get("code") or "").strip().upper()) not in existing_quarantine_keys
+            ]
+
+        has_banners = run_banners and os.path.exists(banners_file)
         if has_banners:
             banner_data = load_json(banners_file, {"schema_version": 1, "games": []})
+            weapon_banners_file = os.path.join(base_dir, "weapon_banners.json")
             weapon_banner_data = load_json(
                 weapon_banners_file,
                 {"schema_version": 1, "games": [{"game_type": i, "banners": []} for i in range(4)]},
@@ -1366,8 +1375,9 @@ def main():
                 if (int(b.get("game_type", 0)), b.get("id", "")) not in existing_pending_keys
             ]
 
-        save_json(promocodes_file, promo_data)
-        save_quarantined_codes(base_dir, quarantined_codes, published_promo_keys)
+        if run_codes:
+            save_json(promocodes_file, promo_data)
+            save_quarantined_codes(base_dir, quarantined_codes, published_promo_keys)
         if has_banners:
             save_json(weapon_banners_file, weapon_banner_data)
             save_pending_banners(base_dir, pending_banners, published_banner_keys)

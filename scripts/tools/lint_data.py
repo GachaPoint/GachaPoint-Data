@@ -12,7 +12,7 @@ import json
 import re
 import urllib.parse
 from datetime import datetime, date, timezone
-from typing import Dict, List, Set, Tuple, Any
+from typing import Dict, List, Optional, Set, Tuple, Any
 
 BANNER_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 CODE_RE = re.compile(r"^[A-Za-z0-9_-]{3,30}$")
@@ -89,7 +89,7 @@ def load_json(path: str) -> Any:
     with open(path, "r", encoding="utf-8-sig") as f:
         return json.load(f)
 
-def lint_catalog(base_dir: str) -> Tuple[Dict[int, Dict[str, Any]], List[str], List[str]]:
+def lint_catalog(base_dir: str, advisories: Optional[List[str]] = None) -> Tuple[Dict[int, Dict[str, Any]], List[str], List[str]]:
     catalog_path = os.path.join(base_dir, "game_catalog.json")
     errors = []
     warnings = []
@@ -154,6 +154,9 @@ def lint_catalog(base_dir: str) -> Tuple[Dict[int, Dict[str, Any]], List[str], L
                 warnings.append(f"Game {gt}: duplicate name_en '{name_en}'")
             seen_en.add(norm_en)
 
+            if norm_name == normalize_name(name_en) and advisories is not None:
+                advisories.append(f"Game {gt} item '{display_name}': untranslated name_ru == name_en")
+
             if icon_path:
                 if icon_path in seen_icons:
                     warnings.append(f"Game {gt}: duplicate icon_path '{icon_path}' for '{display_name}'")
@@ -162,6 +165,8 @@ def lint_catalog(base_dir: str) -> Tuple[Dict[int, Dict[str, Any]], List[str], L
                 local_avatar = os.path.join(base_dir, icon_path.replace("/", os.sep))
                 if not os.path.exists(local_avatar):
                     warnings.append(f"Game {gt} item '{display_name}': avatar file not found locally: {icon_path}")
+            elif advisories is not None:
+                advisories.append(f"Game {gt} item '{display_name}': missing 'icon_path'")
 
             if rarity not in ALLOWED_RARITIES.get(gt, set()):
                 errors.append(f"Game {gt} item '{display_name}': unexpected rarity '{rarity}'")
@@ -182,29 +187,35 @@ def lint_catalog(base_dir: str) -> Tuple[Dict[int, Dict[str, Any]], List[str], L
 
     return lookup, errors, warnings
 
-def lint_banners(base_dir: str, catalog_lookup: Dict[int, Dict[str, Any]]) -> Tuple[List[str], List[str]]:
-    banners_path = os.path.join(base_dir, "banners_schedule.json")
+def lint_banners(
+    base_dir: str,
+    catalog_lookup: Dict[int, Dict[str, Any]],
+    filename: str = "banners_schedule.json",
+    advisories: Optional[List[str]] = None,
+) -> Tuple[List[str], List[str]]:
+    banners_path = os.path.join(base_dir, filename)
     errors = []
     warnings = []
 
     try:
         data = load_json(banners_path)
     except Exception as e:
-        return [f"Failed to load banners_schedule.json: {e}"], []
+        return [f"Failed to load {filename}: {e}"], []
 
     if data.get("schema_version") != 1:
-        errors.append("banners_schedule.json: 'schema_version' must be 1")
+        errors.append(f"{filename}: 'schema_version' must be 1")
     if "version" in data:
-        errors.append("banners_schedule.json: deprecated top-level 'version' must be replaced by 'schema_version'")
+        errors.append(f"{filename}: deprecated top-level 'version' must be replaced by 'schema_version'")
 
     today = date.today()
     special_types = {"CHRONICLED", "LIGHTRACE", "COLLAB", "EXPANSION", "EXPA_SELECT"}
+    is_weapon_dataset = filename == "weapon_banners.json"
 
     games = data.get("games", [])
     for g in games:
         gt = g.get("game_type")
         if gt not in catalog_lookup:
-            errors.append(f"banners_schedule.json: unknown game_type {gt}")
+            errors.append(f"{filename}: unknown game_type {gt}")
             continue
 
         banners = g.get("banners", [])
@@ -326,6 +337,8 @@ def lint_banners(base_dir: str, catalog_lookup: Dict[int, Dict[str, Any]]) -> Tu
 
             if "type" not in b:
                 errors.append(f"Game {gt} banner '{b_id}': missing 'type'")
+            elif is_weapon_dataset and (b.get("type") or "").upper() != "WEAPON":
+                errors.append(f"{filename} Game {gt} banner '{b_id}': expected type 'WEAPON', got '{b.get('type')}'")
 
             if (b.get("type") or "CHARACTER").upper() not in special_types and version in patch_by_version and phase == 1 and s_date:
                 patch_start = patch_by_version[version].get("start_date")
@@ -370,9 +383,11 @@ def lint_banners(base_dir: str, catalog_lookup: Dict[int, Dict[str, Any]]) -> Tu
                     continue
 
                 if da_start < db_end and db_start < da_end:
-                    warnings.append(
-                        f"Game {gt}: banners '{a.get('id')}' and '{b.get('id')}' overlap without a special type"
-                    )
+                    msg = f"{filename} Game {gt}: banners '{a.get('id')}' and '{b.get('id')}' overlap without a special type"
+                    if is_weapon_dataset and advisories is not None:
+                        advisories.append(msg)
+                    else:
+                        warnings.append(msg)
 
         if gt in (0, 1, 2):
             intervals = []
@@ -391,7 +406,7 @@ def lint_banners(base_dir: str, catalog_lookup: Dict[int, Dict[str, Any]]) -> Tu
 
     return errors, warnings
 
-def lint_promocodes(base_dir: str) -> Tuple[List[str], List[str]]:
+def lint_promocodes(base_dir: str, advisories: Optional[List[str]] = None) -> Tuple[List[str], List[str]]:
     promo_path = os.path.join(base_dir, "promocodes.json")
     errors = []
     warnings = []
@@ -496,6 +511,10 @@ def lint_promocodes(base_dir: str) -> Tuple[List[str], List[str]]:
             errors.append(f"promocodes.json code '{code_str}': both RU and EN rewards descriptions are required")
         if REPLACEMENT_RE.search(desc_ru) or REPLACEMENT_RE.search(desc_en):
             errors.append(f"promocodes.json code '{code_str}': broken characters in rewards description")
+        if desc_ru and re.search(r"[A-Za-z]{3,}", desc_ru) and advisories is not None:
+            advisories.append(
+                f"promocodes.json code '{code_str}': untranslated Latin text in rewards_description_ru ('{desc_ru}')"
+            )
 
         bare_placeholders = {
             "камни истока", "звёздный нефрит", "звездный нефрит", "полихромы", "кристаллы",
@@ -540,21 +559,23 @@ def lint_quarantine(base_dir: str) -> Tuple[List[str], List[str]]:
             errors.append(f"Failed to load quarantine_codes.json: {e}")
 
     pending_path = os.path.join(base_dir, "pending_banners.json")
-    banners_path = os.path.join(base_dir, "banners_schedule.json")
-    if os.path.exists(pending_path) and os.path.exists(banners_path):
+    if os.path.exists(pending_path):
         try:
             pending = load_json(pending_path)
-            banners = load_json(banners_path)
-            published_ids = {
-                (game.get("game_type", 0), banner.get("id", ""))
-                for game in banners.get("games", [])
-                for banner in game.get("banners", [])
-            }
+            published_ids = set()
+            for schedule_name in ("banners_schedule.json", "weapon_banners.json"):
+                schedule_path = os.path.join(base_dir, schedule_name)
+                if not os.path.exists(schedule_path):
+                    continue
+                schedule_data = load_json(schedule_path)
+                for game in schedule_data.get("games", []):
+                    for banner in game.get("banners", []):
+                        published_ids.add((game.get("game_type", 0), banner.get("id", "")))
             for entry in pending.get("banners", []):
                 key = (entry.get("game_type", 0), entry.get("id", ""))
                 if key in published_ids:
                     errors.append(
-                        f"pending_banners.json: banner '{key[1]}' is already published in banners_schedule.json"
+                        f"pending_banners.json: banner '{key[1]}' is already published"
                     )
         except Exception as e:
             errors.append(f"Failed to load pending_banners.json: {e}")
@@ -567,16 +588,27 @@ def main():
     strict = "--strict" in sys.argv
     print("=== GachaPoint Data Hub Linting & Validation ===")
 
-    catalog_lookup, cat_errors, cat_warnings = lint_catalog(base_dir)
-    banner_errors, banner_warnings = lint_banners(base_dir, catalog_lookup)
-    promo_errors, promo_warnings = lint_promocodes(base_dir)
+    advisories: List[str] = []
+    catalog_lookup, cat_errors, cat_warnings = lint_catalog(base_dir, advisories=advisories)
+    banner_errors, banner_warnings = lint_banners(base_dir, catalog_lookup, "banners_schedule.json")
+    weapon_errors, weapon_warnings = lint_banners(
+        base_dir, catalog_lookup, "weapon_banners.json", advisories=advisories
+    )
+    promo_errors, promo_warnings = lint_promocodes(base_dir, advisories=advisories)
     quarantine_errors, quarantine_warnings = lint_quarantine(base_dir)
 
-    all_errors = cat_errors + banner_errors + promo_errors + quarantine_errors
-    all_warnings = cat_warnings + banner_warnings + promo_warnings + quarantine_warnings
+    all_errors = cat_errors + banner_errors + weapon_errors + promo_errors + quarantine_errors
+    all_warnings = cat_warnings + banner_warnings + weapon_warnings + promo_warnings + quarantine_warnings
 
     print(f"\n[CATALOG] {sum(len(v) for v in catalog_lookup.values())} indexed lookup names across 4 games.")
-    print(f"[RESULTS] Errors: {len(all_errors)}, Warnings: {len(all_warnings)}")
+    print(f"[RESULTS] Errors: {len(all_errors)}, Warnings: {len(all_warnings)}, Non-blocking warnings: {len(advisories)}")
+
+    if advisories:
+        print("\n--- NON-BLOCKING WARNINGS ---")
+        for w in advisories[:25]:
+            print(f" [!] {w}")
+        if len(advisories) > 25:
+            print(f" ... and {len(advisories) - 25} more non-blocking warnings.")
 
     if all_warnings:
         print("\n--- WARNINGS ---")

@@ -1,8 +1,13 @@
 import json
 import os
 import re
+import tempfile
 import unittest
 from datetime import datetime, timezone
+from unittest import mock
+
+from scripts.sync import sync_promocodes
+from scripts.tools import lint_data
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPLACEMENT_RE = re.compile(r"\?{2,}|\ufffd")
@@ -109,6 +114,140 @@ class DataQualityTests(unittest.TestCase):
                             start_date,
                             f"{banner.get('id')} in {name} has end_date < start_date",
                         )
+
+
+class Stage1ValidationTests(unittest.TestCase):
+    def test_validate_dataset_rejects_empty_weapon_banners(self):
+        with self.assertRaises(ValueError):
+            sync_promocodes.validate_dataset_before_save(
+                "weapon_banners.json",
+                {"schema_version": 1, "games": [{"game_type": 0, "banners": []}]},
+            )
+
+    def test_save_json_mirrors_conditionally_to_gachapoint_assets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            hub_dir = os.path.join(tmp, "GachaPoint-Data")
+            assets_dir = os.path.join(tmp, "GachaPoint", "app", "src", "main", "assets", "data")
+            os.makedirs(hub_dir)
+            os.makedirs(assets_dir)
+            target_file = os.path.join(hub_dir, "weapon_banners.json")
+            payload = {
+                "schema_version": 1,
+                "games": [{"game_type": 0, "banners": [{"id": "b1"}]}],
+            }
+            with mock.patch.object(sync_promocodes, "ROOT_DIR", hub_dir):
+                saved = sync_promocodes.save_json(target_file, payload)
+            self.assertTrue(saved)
+            self.assertTrue(os.path.exists(os.path.join(assets_dir, "weapon_banners.json")))
+
+        with tempfile.TemporaryDirectory() as tmp_no_android:
+            hub_dir = os.path.join(tmp_no_android, "GachaPoint-Data")
+            os.makedirs(hub_dir)
+            target_file = os.path.join(hub_dir, "weapon_banners.json")
+            payload = {
+                "schema_version": 1,
+                "games": [{"game_type": 0, "banners": [{"id": "b1"}]}],
+            }
+            with mock.patch.object(sync_promocodes, "ROOT_DIR", hub_dir):
+                saved = sync_promocodes.save_json(target_file, payload)
+            self.assertTrue(saved)
+
+    def test_lint_reports_debt_as_non_blocking_advisories_and_checks_weapon_banners(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "game_catalog.json"), "w", encoding="utf-8") as f:
+                json.dump({
+                    "schema_version": 1,
+                    "games": [{
+                        "game_type": 0,
+                        "items": [{
+                            "name_ru": "Key of Mirroring",
+                            "name_en": "Key of Mirroring",
+                            "rarity": "5★",
+                            "type": "WEAPON",
+                            "is_standard": False,
+                            "icon_path": "",
+                            "aliases": ["Key of Mirroring"],
+                        }],
+                    }],
+                }, f)
+            with open(os.path.join(tmp, "weapon_banners.json"), "w", encoding="utf-8") as f:
+                json.dump({
+                    "schema_version": 1,
+                    "games": [{
+                        "game_type": 0,
+                        "banners": [{
+                            "id": "wb_1",
+                            "type": "CHARACTER",
+                            "version": "1.0",
+                            "phase": 1,
+                            "start_date": "2020-01-01",
+                            "end_date": "2020-01-20",
+                            "status": "EXPIRED",
+                            "featured_five_stars_ru": ["Key of Mirroring"],
+                            "featured_five_stars_en": ["Key of Mirroring"],
+                            "featured_four_stars_ru": [],
+                            "featured_four_stars_en": [],
+                        }],
+                    }],
+                }, f)
+            with open(os.path.join(tmp, "promocodes.json"), "w", encoding="utf-8") as f:
+                json.dump({
+                    "schema_version": 1,
+                    "codes": [
+                        {
+                            "game_type": 0,
+                            "code": "GENSHINGIFT",
+                            "status": "PERMANENT",
+                            "rewards_description_ru": "50 Камней Истока",
+                            "rewards_description_en": "50 Primogems",
+                        },
+                        {
+                            "game_type": 1,
+                            "code": "STARRAILGIFT",
+                            "status": "PERMANENT",
+                            "rewards_description_ru": "50 Звёздного нефрита",
+                            "rewards_description_en": "50 Stellar Jade",
+                        },
+                        {
+                            "game_type": 2,
+                            "code": "ZENLESSGIFT",
+                            "status": "PERMANENT",
+                            "rewards_description_ru": "50 Полихромов",
+                            "rewards_description_en": "50 Polychromes",
+                        },
+                        {
+                            "game_type": 3,
+                            "code": "HONKAIGIFT",
+                            "status": "PERMANENT",
+                            "rewards_description_ru": "30 Кристаллов",
+                            "rewards_description_en": "30 Crystals",
+                        },
+                        {
+                            "game_type": 3,
+                            "code": "FLAVOR2",
+                            "status": "EXPIRED",
+                            "rewards_description_ru": "4 HOHO Vacation Tickets",
+                            "rewards_description_en": "4 HOHO Vacation Tickets",
+                        },
+                    ],
+                }, f)
+
+            advisories = []
+            lookup, cat_err, cat_warn = lint_data.lint_catalog(tmp, advisories=advisories)
+            wb_err, wb_warn = lint_data.lint_banners(
+                tmp, lookup, "weapon_banners.json", advisories=advisories
+            )
+            promo_err, promo_warn = lint_data.lint_promocodes(tmp, advisories=advisories)
+
+            self.assertEqual(cat_err, [])
+            self.assertEqual(cat_warn, [])
+            self.assertEqual(promo_err, [])
+            self.assertEqual(promo_warn, [])
+            self.assertEqual(wb_warn, [])
+            self.assertTrue(any("expected type 'WEAPON'" in e for e in wb_err))
+            self.assertTrue(any("missing 'icon_path'" in a for a in advisories))
+            self.assertTrue(any("untranslated name_ru == name_en" in a for a in advisories))
+            self.assertTrue(any("untranslated Latin text" in a for a in advisories))
 
 
 if __name__ == "__main__":

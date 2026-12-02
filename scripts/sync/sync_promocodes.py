@@ -186,7 +186,7 @@ def validate_dataset_before_save(filepath: str, data: dict):
     if not isinstance(data, dict):
         raise ValueError(f"Validation failed for {filepath}: data root is not a dictionary")
 
-    if "banners_schedule" in filepath:
+    if "banners_schedule" in filepath or "weapon_banners" in filepath:
         games = data.get("games", [])
         if not games:
             raise ValueError(f"Safety abort: {filepath} has no games")
@@ -255,8 +255,8 @@ def save_json(filepath: str, data: dict) -> bool:
 
         # Mirror to Android app assets directory if accessible
         filename = os.path.basename(filepath)
-        assets_target = os.path.join(ROOT_DIR, "..", "app", "src", "main", "assets", "data", filename)
-        if os.path.exists(os.path.dirname(assets_target)):
+        assets_target = os.path.join(ROOT_DIR, "..", "GachaPoint", "app", "src", "main", "assets", "data", filename)
+        if os.path.isdir(os.path.dirname(assets_target)):
             with open(assets_target, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
                 f.write("\n")

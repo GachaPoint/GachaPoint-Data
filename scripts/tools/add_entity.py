@@ -177,10 +177,11 @@ def add_catalog_entity(game_type: int, name_ru: str, name_en: str, rarity: str, 
         json.dump(catalog, f, ensure_ascii=False, indent=2)
         
     # 3. Mirror to Android assets if present
-    android_assets_catalog = os.path.join(BASE_DIR, "..", "app", "src", "main", "assets", "data", "game_catalog.json")
-    if os.path.exists(os.path.dirname(android_assets_catalog)):
+    android_assets_catalog = os.path.join(BASE_DIR, "..", "GachaPoint", "app", "src", "main", "assets", "data", "game_catalog.json")
+    if os.path.isdir(os.path.dirname(android_assets_catalog)):
         with open(android_assets_catalog, "w", encoding="utf-8") as f:
             json.dump(catalog, f, ensure_ascii=False, indent=2)
+            f.write("\n")
         print("Mirrored to Android assets catalog.")
 
     # 4. Run lint_data.py

@@ -117,6 +117,43 @@ class Stage1ValidationTests(unittest.TestCase):
                 {"schema_version": 1, "games": [{"game_type": 0, "banners": []}]},
             )
 
+    def test_validate_dataset_rejects_mismatched_ru_en_banner_lists(self):
+        with self.assertRaises(ValueError):
+            sync_promocodes.validate_dataset_before_save(
+                "banners_schedule.json",
+                {
+                    "schema_version": 1,
+                    "games": [{
+                        "game_type": 2,
+                        "banners": [{
+                            "id": "zzz_3_4_1",
+                            "featured_five_stars_ru": ["Санбрингер", "Robin", "Зарянка"],
+                            "featured_five_stars_en": ["Sunbringer", "Robin"],
+                            "featured_four_stars_ru": [],
+                            "featured_four_stars_en": [],
+                        }],
+                    }],
+                },
+            )
+
+        with self.assertRaises(ValueError):
+            sync_promocodes.validate_dataset_before_save(
+                "weapon_banners.json",
+                {
+                    "schema_version": 1,
+                    "games": [{
+                        "game_type": 2,
+                        "banners": [{
+                            "id": "zzz_weapon_3_4_1",
+                            "featured_five_stars_ru": ["Опаляющее дыхание"],
+                            "featured_five_stars_en": ["Scorching Breath"],
+                            "featured_four_stars_ru": ["A", "B"],
+                            "featured_four_stars_en": ["A"],
+                        }],
+                    }],
+                },
+            )
+
     def test_save_json_mirrors_conditionally_to_gachapoint_assets(self):
         with tempfile.TemporaryDirectory() as tmp:
             hub_dir = os.path.join(tmp, "GachaPoint-Data")

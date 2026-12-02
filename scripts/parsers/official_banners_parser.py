@@ -307,6 +307,39 @@ def auto_register_catalog_character(
     return new_item
 
 
+def _resolve_featured_pairs(
+    names: List[str],
+    game_lookup: Dict[str, Dict[str, Any]],
+    reg_item_type: str,
+    game_type: int,
+    version: str,
+    phase: int,
+) -> Tuple[List[str], List[str]]:
+    ru_list: List[str] = []
+    en_list: List[str] = []
+    for name in names:
+        item = resolve_item(name, game_lookup, expected_type=reg_item_type)
+        if not item:
+            print(
+                f"[Warning] Unresolved catalog {reg_item_type} '{name}' "
+                f"for {GAME_NAMES.get(game_type, game_type)} {version} phase {phase}; "
+                "keeping recognized name without modifying game_catalog.json."
+            )
+            ru = name.strip()
+            en = name.strip()
+        else:
+            ru = (item.get("name_ru") or item.get("name_en") or name).strip()
+            en = (item.get("name_en") or name).strip()
+        if not ru and not en:
+            continue
+        ru = ru or en
+        en = en or ru
+        if ru not in ru_list and en not in en_list:
+            ru_list.append(ru)
+            en_list.append(en)
+    return ru_list, en_list
+
+
 def make_banner(
     game_type: int,
     version: str,
@@ -325,46 +358,13 @@ def make_banner(
     banner_id: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
     game_lookup = catalog_lookup.get(game_type, {})
-    five_ru: List[str] = []
-    five_en: List[str] = []
-    four_ru: List[str] = []
-    four_en: List[str] = []
-
     reg_item_type = "WEAPON" if banner_type.upper() == "WEAPON" else "CHARACTER"
-    for name in five_names:
-        item = resolve_item(name, game_lookup, expected_type=reg_item_type)
-        if not item:
-            print(
-                f"[Warning] Unresolved catalog {reg_item_type} '{name}' "
-                f"for {GAME_NAMES.get(game_type, game_type)} {version} phase {phase}; "
-                "keeping recognized name without modifying game_catalog.json."
-            )
-            ru = name.strip()
-            en = name.strip()
-        else:
-            ru = item.get("name_ru") or item.get("name_en") or name
-            en = item.get("name_en") or name
-        if ru not in five_ru:
-            five_ru.append(ru)
-        if en not in five_en:
-            five_en.append(en)
-    for name in four_names:
-        item = resolve_item(name, game_lookup, expected_type=reg_item_type)
-        if not item:
-            print(
-                f"[Warning] Unresolved catalog {reg_item_type} '{name}' "
-                f"for {GAME_NAMES.get(game_type, game_type)} {version} phase {phase}; "
-                "keeping recognized name without modifying game_catalog.json."
-            )
-            ru = name.strip()
-            en = name.strip()
-        else:
-            ru = item.get("name_ru") or item.get("name_en") or name
-            en = item.get("name_en") or name
-        if ru not in four_ru:
-            four_ru.append(ru)
-        if en not in four_en:
-            four_en.append(en)
+    five_ru, five_en = _resolve_featured_pairs(
+        five_names, game_lookup, reg_item_type, game_type, version, phase
+    )
+    four_ru, four_en = _resolve_featured_pairs(
+        four_names, game_lookup, reg_item_type, game_type, version, phase
+    )
 
     if not five_ru:
         return None

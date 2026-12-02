@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-02T08:04:53Z",
+  "updated_at": "2026-12-02T14:43:49Z",
   "games": [
     {
       "game_type": 0,
@@ -7065,7 +7065,7 @@
           "status": "CURRENT",
           "featured_five_stars_ru": [
             "Санбрингер",
-            "Robin"
+            "Зарянка"
           ],
           "featured_five_stars_en": [
             "Sunbringer",

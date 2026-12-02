@@ -424,6 +424,121 @@ class BannerMergeTests(unittest.TestCase):
         self.assertEqual(wb["featured_five_stars_ru"], ["Лунный осколок"])
         self.assertEqual(wb["featured_four_stars_ru"], ["Церемониальный меч"])
 
+    def test_merge_updates_newly_translated_catalog_entity_without_length_mismatch(self):
+        data = {
+            "schema_version": 1,
+            "games": [{
+                "game_type": 2,
+                "banners": [{
+                    "id": "zzz_3_4_1",
+                    "type": "CHARACTER",
+                    "version": "3.4",
+                    "phase": 1,
+                    "start_date": "2026-12-02",
+                    "end_date": "2027-01-12",
+                    "status": "CURRENT",
+                    "featured_five_stars_ru": ["Санбрингер", "Robin"],
+                    "featured_five_stars_en": ["Sunbringer", "Robin"],
+                    "featured_four_stars_ru": ["Бен Биггер", "Люси"],
+                    "featured_four_stars_en": ["Ben Bigger", "Lucy"],
+                    "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/167503",
+                    "source_id": "167503",
+                    "source_type": "official",
+                    "verification_status": "verified",
+                }]
+            }]
+        }
+        scraped = [{
+            "id": "zzz_3_4_1",
+            "type": "CHARACTER",
+            "game_type": 2,
+            "version": "3.4",
+            "phase": 1,
+            "start_date": "2026-12-02",
+            "end_date": "2027-01-12",
+            "featured_five_stars_ru": ["Санбрингер", "Зарянка"],
+            "featured_five_stars_en": ["Sunbringer", "Robin"],
+            "featured_four_stars_ru": ["Бен Биггер", "Люси"],
+            "featured_four_stars_en": ["Ben Bigger", "Luciana de Montefio"],
+            "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/167503",
+            "source_id": "167503",
+            "source_type": "official",
+            "verification_status": "verified",
+        }]
+        import_scraped_banners(data, scraped)
+        banner = data["games"][0]["banners"][0]
+        self.assertEqual(banner["featured_five_stars_ru"], ["Санбрингер", "Зарянка"])
+        self.assertEqual(banner["featured_five_stars_en"], ["Sunbringer", "Robin"])
+        self.assertEqual(banner["featured_four_stars_ru"], ["Бен Биггер", "Люси"])
+        self.assertEqual(banner["featured_four_stars_en"], ["Ben Bigger", "Luciana de Montefio"])
+
+        weapon_data = {
+            "schema_version": 1,
+            "games": [{
+                "game_type": 2,
+                "banners": [{
+                    "id": "zzz_weapon_3_4_1",
+                    "type": "WEAPON",
+                    "version": "3.4",
+                    "phase": 1,
+                    "start_date": "2026-12-02",
+                    "end_date": "2027-01-12",
+                    "status": "CURRENT",
+                    "featured_five_stars_ru": ["Scorching Breath"],
+                    "featured_five_stars_en": ["Scorching Breath"],
+                    "featured_four_stars_ru": ["Ten Ton Top"],
+                    "featured_four_stars_en": ["Ten Ton Top"],
+                    "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/167503",
+                    "source_id": "167503",
+                    "source_type": "official",
+                    "verification_status": "verified",
+                }]
+            }]
+        }
+        weapon_scraped = [{
+            "id": "zzz_weapon_3_4_1",
+            "type": "WEAPON",
+            "game_type": 2,
+            "version": "3.4",
+            "phase": 1,
+            "start_date": "2026-12-02",
+            "end_date": "2027-01-12",
+            "featured_five_stars_ru": ["Опаляющее дыхание"],
+            "featured_five_stars_en": ["Scorching Breath"],
+            "featured_four_stars_ru": ["Десятитонный волчок"],
+            "featured_four_stars_en": ["Ten Ton Top"],
+            "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/167503",
+            "source_id": "167503",
+            "source_type": "official",
+            "verification_status": "verified",
+        }]
+        import_scraped_banners(weapon_data, weapon_scraped)
+        w_banner = weapon_data["games"][0]["banners"][0]
+        self.assertEqual(w_banner["featured_five_stars_ru"], ["Опаляющее дыхание"])
+        self.assertEqual(w_banner["featured_five_stars_en"], ["Scorching Breath"])
+        self.assertEqual(w_banner["featured_four_stars_ru"], ["Десятитонный волчок"])
+        self.assertEqual(w_banner["featured_four_stars_en"], ["Ten Ton Top"])
+
+    def test_make_banner_deduplicates_ru_en_synchronously(self):
+        lookup = {
+            2: {
+                normalize_name("Robin"): {"name_ru": "Зарянка", "name_en": "Robin", "type": "CHARACTER"},
+                normalize_name("Зарянка"): {"name_ru": "Зарянка", "name_en": "Robin Alias", "type": "CHARACTER"},
+                normalize_name("Lucy"): {"name_ru": "Люси", "name_en": "Luciana de Montefio", "type": "CHARACTER"},
+                normalize_name("Luciana de Montefio"): {"name_ru": "Люси Аналог", "name_en": "Luciana de Montefio", "type": "CHARACTER"},
+            }
+        }
+        banner = make_banner(
+            2, "3.4", 1, "2026-12-02", "2027-01-12",
+            ["Robin", "Зарянка"], ["Lucy", "Luciana de Montefio"],
+            "https://zenless.hoyoverse.com/en-us/news/detail/167503", "167503",
+            lookup,
+        )
+        self.assertEqual(banner["featured_five_stars_ru"], ["Зарянка"])
+        self.assertEqual(banner["featured_five_stars_en"], ["Robin"])
+        self.assertEqual(banner["featured_four_stars_ru"], ["Люси"])
+        self.assertEqual(banner["featured_four_stars_en"], ["Luciana de Montefio"])
+
 
 class Stage5BannerParserSnapshotTests(unittest.TestCase):
     def test_zzz_ch288_pagination_robin_unknown_a_ranks_and_no_catalog_mutation(self):

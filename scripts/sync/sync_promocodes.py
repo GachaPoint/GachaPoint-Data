@@ -160,6 +160,24 @@ def validate_dataset_before_save(filepath: str, data: dict):
         banner_count = sum(len(game.get("banners", [])) for game in games)
         if banner_count == 0:
             raise ValueError(f"Safety abort: {filepath} has no banners")
+        for game in games:
+            gt = game.get("game_type")
+            for banner in game.get("banners", []):
+                b_id = banner.get("id", "<unknown>")
+                fives_ru = banner.get("featured_five_stars_ru") or []
+                fives_en = banner.get("featured_five_stars_en") or []
+                fours_ru = banner.get("featured_four_stars_ru") or []
+                fours_en = banner.get("featured_four_stars_en") or []
+                if len(fives_ru) != len(fives_en):
+                    raise ValueError(
+                        f"Safety abort: {filepath} game {gt} banner '{b_id}' "
+                        f"has mismatched 5-star RU/EN lengths ({len(fives_ru)} vs {len(fives_en)})"
+                    )
+                if len(fours_ru) != len(fours_en):
+                    raise ValueError(
+                        f"Safety abort: {filepath} game {gt} banner '{b_id}' "
+                        f"has mismatched 4-star RU/EN lengths ({len(fours_ru)} vs {len(fours_en)})"
+                    )
         if os.path.exists(filepath):
             existing = load_json(filepath, {})
             existing_count = sum(
@@ -749,6 +767,57 @@ def moderate_promocodes(data: dict, active_scraped_keys: Optional[set] = None) -
     }
 
 
+def _merge_featured_pairs(
+    match: Dict[str, Any],
+    incoming: Dict[str, Any],
+    ru_key: str,
+    en_key: str,
+) -> bool:
+    existing_ru = list(match.get(ru_key) or [])
+    existing_en = list(match.get(en_key) or [])
+    incoming_ru = list(incoming.get(ru_key) or [])
+    incoming_en = list(incoming.get(en_key) or [])
+
+    if len(existing_ru) != len(existing_en) and incoming_ru and len(incoming_ru) == len(incoming_en):
+        pairs_list: List[Tuple[str, str]] = []
+    else:
+        pairs_list = [
+            (str(r or "").strip() or str(e or "").strip(), str(e or "").strip() or str(r or "").strip())
+            for r, e in zip(existing_ru, existing_en)
+            if (r or e)
+        ]
+
+    for raw_ru, raw_en in zip(incoming_ru, incoming_en):
+        ru = str(raw_ru or "").strip()
+        en = str(raw_en or "").strip()
+        if not ru and not en:
+            continue
+        ru = ru or en
+        en = en or ru
+
+        matched_idx = None
+        for idx, (cur_ru, cur_en) in enumerate(pairs_list):
+            if cur_en == en or cur_ru == ru:
+                matched_idx = idx
+                break
+
+        if matched_idx is not None:
+            cur_ru, cur_en = pairs_list[matched_idx]
+            new_ru = cur_ru if (cur_ru != cur_en and ru == en) else ru
+            new_en = cur_en if (cur_en != cur_ru and en == ru) else en
+            pairs_list[matched_idx] = (new_ru, new_en)
+        else:
+            pairs_list.append((ru, en))
+
+    updated_ru = [r for r, _ in pairs_list]
+    updated_en = [e for _, e in pairs_list]
+    if updated_ru != existing_ru or updated_en != existing_en:
+        match[ru_key] = updated_ru
+        match[en_key] = updated_en
+        return True
+    return False
+
+
 def import_scraped_banners(data: dict, scraped_banners: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     if not scraped_banners:
         return [], []
@@ -837,27 +906,13 @@ def import_scraped_banners(data: dict, scraped_banners: List[Dict[str, Any]]) ->
                 if changed and b.get("verified_at"):
                     match["verified_at"] = b["verified_at"]
                 for ru_key, en_key in pairs:
-                    ru_list = match.setdefault(ru_key, [])
-                    en_list = match.setdefault(en_key, [])
-                    for ru, en in zip(b.get(ru_key, []), b.get(en_key, [])):
-                        if ru and ru not in ru_list:
-                            ru_list.append(ru)
-                            changed = True
-                        if en and en not in en_list:
-                            en_list.append(en)
-                            changed = True
+                    if _merge_featured_pairs(match, b, ru_key, en_key):
+                        changed = True
         else:
             if can_overwrite:
                 for ru_key, en_key in pairs:
-                    ru_list = match.setdefault(ru_key, [])
-                    en_list = match.setdefault(en_key, [])
-                    for ru, en in zip(b.get(ru_key, []), b.get(en_key, [])):
-                        if ru not in ru_list:
-                            ru_list.append(ru)
-                            changed = True
-                        if en not in en_list:
-                            en_list.append(en)
-                            changed = True
+                    if _merge_featured_pairs(match, b, ru_key, en_key):
+                        changed = True
 
             if b.get("source_url") and not match.get("source_url"):
                 match["source_url"] = b["source_url"]

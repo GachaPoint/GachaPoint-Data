@@ -482,6 +482,15 @@ def lint_promocodes(base_dir: str, advisories: Optional[List[str]] = None) -> Tu
         if status in ("ACTIVE", "STREAM", "NEW") and c.get("verification_status") != "verified":
             errors.append(f"promocodes.json code '{code_str}': active/stream code must be verified")
 
+        if (
+            status_upper in ("ACTIVE", "STREAM", "NEW")
+            and c.get("source_type") == "community"
+            and c.get("verification_status") == "verified"
+        ):
+            errors.append(
+                f"promocodes.json code '{code_str}': active code cannot be verified with source_type 'community'"
+            )
+
         if c.get("expiry_confidence") == "unknown" and c.get("expires_at"):
             errors.append(f"promocodes.json code '{code_str}': unknown expiry must not have expires_at")
 

@@ -27,7 +27,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: data-sync
+  group: data-sync-codes
   cancel-in-progress: false
 
 jobs:

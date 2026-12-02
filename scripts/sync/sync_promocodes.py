@@ -604,10 +604,32 @@ def apply_official_verification(
     return list(quarantine.values()), verified_new, review
 
 
-def moderate_promocodes(data: dict, active_scraped_keys: Optional[set] = None) -> dict:
+def _load_ok_code_check_keys(base_dir: str = ROOT_DIR) -> set:
+    checks_path = os.path.join(base_dir, "code_checks.json")
+    if not os.path.exists(checks_path):
+        return set()
+    try:
+        checks_data = load_json(checks_path, {"results": []})
+    except Exception:
+        return set()
+    return {
+        (int(entry.get("game_type", 0)), str(entry.get("code", "")).strip().upper())
+        for entry in checks_data.get("results", [])
+        if (entry.get("result") or "").strip().lower() == "ok" and entry.get("code")
+    }
+
+
+def moderate_promocodes(
+    data: dict,
+    active_scraped_keys: Optional[set] = None,
+    ok_check_keys: Optional[set] = None,
+) -> dict:
     now = datetime.now(timezone.utc)
     raw_codes = data.get("codes", [])
     print(f"Processing {len(raw_codes)} promocodes...")
+
+    if ok_check_keys is None:
+        ok_check_keys = _load_ok_code_check_keys(ROOT_DIR)
 
     deduped = {}
 
@@ -700,6 +722,14 @@ def moderate_promocodes(data: dict, active_scraped_keys: Optional[set] = None) -
                 item["expiry_confidence"] = "estimated"
         else:
             item["expiry_confidence"] = "unknown"
+
+        if item.get("is_active", True) and item.get("status") != "EXPIRED":
+            if key in ok_check_keys:
+                if item.get("source_type") not in ("official", "trusted_api"):
+                    item["source_type"] = "manual_in_game"
+            elif item.get("source_type") == "community":
+                item["verification_status"] = "unverified"
+                item.pop("verified_at", None)
 
         deduped[key] = item
 

@@ -1,10 +1,15 @@
+import json
+import os
+import tempfile
 import unittest
+from unittest import mock
 
 from scripts.parsers.fandom_parser import extract_source_url, parse_rewards_from_text, parse_section_rows
 from scripts.parsers.official_codes_parser import (
     discover_official_codes,
     verify_code,
 )
+from scripts.sync import sync_promocodes
 from scripts.sync.sync_promocodes import (
     apply_official_verification,
     import_scraped_codes,
@@ -12,6 +17,7 @@ from scripts.sync.sync_promocodes import (
     moderate_promocodes,
     quarantine_unverified_codes,
 )
+from scripts.tools.lint_data import lint_promocodes
 
 
 def source(game_type, text, url="https://www.hoyolab.com/article/1", source_id="1"):
@@ -235,6 +241,124 @@ class FandomSourceTests(unittest.TestCase):
         self.assertEqual(len(merged), 1)
         self.assertEqual(merged[0]["verification_status"], "unverified")
         self.assertNotIn("verified_at", merged[0])
+
+    def test_moderate_promocodes_restores_manual_in_game_and_quarantines_community_active(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "code_checks.json"), "w", encoding="utf-8") as f:
+                json.dump({
+                    "schema_version": 1,
+                    "results": [
+                        {"game_type": 0, "code": "MIJIQ23V2437", "result": "ok"},
+                    ],
+                }, f)
+
+            data = {
+                "schema_version": 1,
+                "codes": [
+                    {
+                        "id": "scraped_0_mijiq23v2437",
+                        "game_type": 0,
+                        "code": "MIJIQ23V2437",
+                        "rewards_description_ru": "10 000 Моры",
+                        "rewards_description_en": "10 000 Mora",
+                        "status": "ACTIVE",
+                        "expires_at": None,
+                        "created_at": "2026-11-04T12:00:00Z",
+                        "source_url": "https://genshin-impact.fandom.com/wiki/Promotional_Code",
+                        "source_type": "community",
+                        "verification_status": "verified",
+                        "verified_at": "2026-12-02T06:02:09Z",
+                        "is_active": True,
+                    },
+                    {
+                        "id": "scraped_2_agentvrelease34",
+                        "game_type": 2,
+                        "code": "AGENTVRELEASE34",
+                        "rewards_description_ru": "30 Полихромов",
+                        "rewards_description_en": "30 Polychromes",
+                        "status": "ACTIVE",
+                        "expires_at": None,
+                        "created_at": "2026-12-01T12:00:00Z",
+                        "source_url": "https://zenless-zone-zero.fandom.com/wiki/Redemption_Code",
+                        "source_type": "community",
+                        "verification_status": "verified",
+                        "verified_at": "2026-12-02T06:02:10Z",
+                        "is_active": True,
+                    },
+                ],
+            }
+
+            with mock.patch.object(sync_promocodes, "ROOT_DIR", tmp):
+                moderated = moderate_promocodes(data)
+            quarantined = quarantine_unverified_codes(moderated)
+
+            self.assertEqual(len(moderated["codes"]), 1)
+            self.assertEqual(moderated["codes"][0]["code"], "MIJIQ23V2437")
+            self.assertEqual(moderated["codes"][0]["source_type"], "manual_in_game")
+            self.assertEqual(moderated["codes"][0]["verification_status"], "verified")
+
+            self.assertEqual(len(quarantined), 1)
+            self.assertEqual(quarantined[0]["code"], "AGENTVRELEASE34")
+            self.assertEqual(quarantined[0]["verification_status"], "unverified")
+            self.assertNotIn("verified_at", quarantined[0])
+
+    def test_lint_promocodes_rejects_active_community_verified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "promocodes.json"), "w", encoding="utf-8") as f:
+                json.dump({
+                    "schema_version": 1,
+                    "codes": [
+                        {
+                            "game_type": 0,
+                            "code": "GENSHINGIFT",
+                            "status": "PERMANENT",
+                            "rewards_description_ru": "50 Камней Истока",
+                            "rewards_description_en": "50 Primogems",
+                            "verification_status": "legacy",
+                        },
+                        {
+                            "game_type": 1,
+                            "code": "STARRAILGIFT",
+                            "status": "PERMANENT",
+                            "rewards_description_ru": "50 Звёздного нефрита",
+                            "rewards_description_en": "50 Stellar Jade",
+                            "verification_status": "legacy",
+                        },
+                        {
+                            "game_type": 2,
+                            "code": "ZENLESSGIFT",
+                            "status": "PERMANENT",
+                            "rewards_description_ru": "50 Полихромов",
+                            "rewards_description_en": "50 Polychromes",
+                            "verification_status": "legacy",
+                        },
+                        {
+                            "game_type": 2,
+                            "code": "AGENTVRELEASE34",
+                            "status": "ACTIVE",
+                            "rewards_description_ru": "30 Полихромов",
+                            "rewards_description_en": "30 Polychromes",
+                            "source_url": "https://zenless-zone-zero.fandom.com/wiki/Redemption_Code",
+                            "source_type": "community",
+                            "verification_status": "verified",
+                            "verified_at": "2026-12-02T06:02:10Z",
+                        },
+                        {
+                            "game_type": 0,
+                            "code": "EXPIRED123",
+                            "status": "EXPIRED",
+                            "rewards_description_ru": "10 000 Моры",
+                            "rewards_description_en": "10 000 Mora",
+                            "verification_status": "legacy",
+                        },
+                    ],
+                }, f)
+
+            errors, _ = lint_promocodes(tmp)
+            self.assertTrue(
+                any("AGENTVRELEASE34" in err and "community" in err for err in errors),
+                f"Expected community verified error, got: {errors}",
+            )
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import statistics
 import time
 import urllib.error
 import urllib.parse
@@ -115,11 +116,21 @@ def fetch_hoyowiki_menu(app: str, menu_id: int, lang: str = "en-us") -> Dict[str
     return items
 
 
-def fetch_hoyowiki_entry_name(app: str, entry_page_id: str, lang: str = "ru-ru") -> str:
+def fetch_hoyowiki_entry_page(app: str, entry_page_id: str, lang: str = "en-us") -> Dict[str, Any]:
     url = f"{HOYOWIKI_ENTRY_URL}?entry_page_id={urllib.parse.quote(str(entry_page_id))}"
     res = fetch_json_with_retry(url, headers=_hoyowiki_headers(app, lang))
-    page = (res.get("data") or {}).get("page") or {}
+    return (res.get("data") or {}).get("page") or {}
+
+
+def fetch_hoyowiki_entry_name(app: str, entry_page_id: str, lang: str = "ru-ru") -> str:
+    page = fetch_hoyowiki_entry_page(app, entry_page_id, lang)
     return str(page.get("name") or "").strip()
+
+
+def fetch_hoyowiki_entry_portrait(app: str, entry_page_id: str, lang: str = "en-us") -> Optional[str]:
+    page = fetch_hoyowiki_entry_page(app, entry_page_id, lang)
+    portrait_url = str(page.get("header_img_url") or "").strip()
+    return portrait_url or None
 
 
 def _extract_hoyowiki_rarity(entry: Dict[str, Any], game_type: int) -> Optional[str]:
@@ -195,7 +206,12 @@ def fandom_image_candidates(game_type: int, item_type: str, name_en: str) -> Lis
             return [f"File:Light Cone {clean}.png", f"File:{clean}.png"]
     elif game_type == 2:
         if item_type == "CHARACTER":
-            return [f"File:Agent {clean} Icon.png", f"File:{clean} Icon.png"]
+            return [
+                f"File:Agent {clean} Portrait.png",
+                f"File:{clean} Portrait.png",
+                f"File:Agent {clean} Icon.png",
+                f"File:{clean} Icon.png",
+            ]
         if item_type == "BANGBOO":
             return [f"File:Bangboo {clean} Icon.png", f"File:{clean} Icon.png"]
         if item_type == "WEAPON":
@@ -325,7 +341,13 @@ def resolve_entity_metadata(
             ru_map = fetch_hoyowiki_menu(app, cfg[item_type], "ru-ru")
             for pid, entry in en_map.items():
                 if normalize_name(str(entry.get("name") or "")) == target_norm:
-                    icon_url = str(entry.get("icon_url") or "").strip() or None
+                    if game_type == 2 and item_type == "CHARACTER":
+                        try:
+                            icon_url = fetch_hoyowiki_entry_portrait(app, pid, "en-us")
+                        except Exception:
+                            icon_url = None
+                    else:
+                        icon_url = str(entry.get("icon_url") or "").strip() or None
                     ru_entry = ru_map.get(pid) or {}
                     ru_cand = str(ru_entry.get("name") or "").strip()
                     if not ru_cand or ru_cand == name_en:
@@ -366,11 +388,60 @@ def resolve_entity_metadata(
     return {"name_ru": resolved_ru, "icon_url": icon_url, "source": source}
 
 
+def is_skewed_zzz_card(image_or_path: Any) -> bool:
+    try:
+        from PIL import Image
+    except ImportError as err:
+        raise RuntimeError(
+            "Pillow is required for is_skewed_zzz_card(). Install it with: pip install Pillow"
+        ) from err
+
+    if isinstance(image_or_path, Image.Image):
+        rgba = image_or_path.convert("RGBA")
+    else:
+        with Image.open(image_or_path) as opened:
+            rgba = opened.convert("RGBA")
+
+    alpha = rgba.getchannel("A")
+    w, h = alpha.size
+    if w < 16 or h < 16:
+        return False
+
+    px = alpha.load()
+    spans: List[Tuple[int, int, int]] = []
+    for y in range(int(h * 0.2), int(h * 0.88)):
+        xs = [x for x in range(w) if px[x, y] > 16]
+        if xs:
+            spans.append((xs[0], xs[-1], xs[-1] - xs[0] + 1))
+
+    if len(spans) < int(h * 0.4):
+        return False
+
+    lefts = [s[0] for s in spans]
+    rights = [s[1] for s in spans]
+    widths = [s[2] for s in spans]
+
+    dl = lefts[-1] - lefts[0]
+    dr = rights[-1] - rights[0]
+    width_std = statistics.pstdev(widths)
+    avg_width = sum(widths) / len(widths)
+
+    return (
+        abs(dl) >= 12
+        and abs(dr) >= 12
+        and (dl * dr > 0)
+        and abs(dl - dr) <= 10
+        and width_std <= 6.0
+        and avg_width >= w * 0.4
+    )
+
+
 def download_and_format_avatar(
     url: str,
     dest_path: str,
     target_size: Tuple[int, int] = (256, 256),
     referer: Optional[str] = None,
+    reject_skewed: bool = False,
 ) -> int:
     try:
         from PIL import Image
@@ -392,6 +463,8 @@ def download_and_format_avatar(
             im = opened.convert("RGBA")
             if im.size != target_size:
                 im = im.resize(target_size, Image.Resampling.LANCZOS)
+            if reject_skewed and is_skewed_zzz_card(im):
+                raise ValueError(f"Rejected skewed ZZZ card image from {url}")
             im.save(dest_path, format="PNG", optimize=True)
     finally:
         if os.path.exists(temp_file):

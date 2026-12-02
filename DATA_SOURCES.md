@@ -82,6 +82,9 @@
 ## Catalog automation and standard pools
 
 - Entity ingestion (`scripts/tools/add_entity.py`) and bulk weapon sync (`scripts/tools/sync_weapons_catalog.py`) query HoYoWiki API (`sg-wiki-api-static.hoyolab.com`) first for official RU/EN names and icons, falling back to Fandom MediaWiki API with retries for missing items and Honkai Impact 3rd assets.
+- **Avatar & icon standard (`avatars/{0,1,2,3}/`):**
+  - All saved icons must be **256×256 PNG RGBA** (`download_and_format_avatar`).
+  - **ZZZ agents (`game_type == 2`, `type == "CHARACTER"`):** skewed parallelogram card icons from HoYoWiki list `icon_url` are forbidden (`is_skewed_zzz_card` alpha-geometry check). Prefer square portraits: HoYoWiki `entry_page` `header_img_url` or Fandom `File:Agent <Name> Portrait.png` (with retry).
 - Expected standard pools are stored in `standard_pools.json`:
   - Genshin: Wanderlust Invocation
   - HSR: Stellar Warp

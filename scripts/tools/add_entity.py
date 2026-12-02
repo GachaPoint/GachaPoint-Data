@@ -74,7 +74,13 @@ def add_catalog_entity(
         elif "hoyoverse" in img_url or "hoyolab" in img_url:
             referer = "https://wiki.hoyolab.com/"
         try:
-            size = download_and_format_avatar(img_url, dest_path, cfg["target_size"], referer=referer)
+            size = download_and_format_avatar(
+                img_url,
+                dest_path,
+                cfg["target_size"],
+                referer=referer,
+                reject_skewed=(game_type == 2 and item_type == "CHARACTER"),
+            )
             has_icon = True
             print(f"Found icon ({src_label}): {img_url}")
             print(f"Saved avatar: {dest_path} ({size} bytes)")

@@ -330,17 +330,34 @@ class Stage1ValidationTests(unittest.TestCase):
             wiki_assets,
             "fetch_hoyowiki_menu",
             side_effect=[
-                {"1229": {"entry_page_id": "1229", "name": "Robin", "icon_url": "https://hw.example/robin.png"}},
+                {"1229": {"entry_page_id": "1229", "name": "Robin", "icon_url": "https://hw.example/robin_skewed.png"}},
                 {},
             ],
         ), mock.patch.object(wiki_assets, "fetch_hoyowiki_entry_name", return_value="Зарянка"), \
+             mock.patch.object(wiki_assets, "fetch_hoyowiki_entry_portrait", return_value="https://hw.example/robin_portrait.png"), \
              mock.patch.object(wiki_assets, "fetch_fandom_image_url") as fandom_img_mock:
             meta = wiki_assets.resolve_entity_metadata(2, "CHARACTER", "Robin")
 
         self.assertEqual(meta["name_ru"], "Зарянка")
-        self.assertEqual(meta["icon_url"], "https://hw.example/robin.png")
+        self.assertEqual(meta["icon_url"], "https://hw.example/robin_portrait.png")
         self.assertEqual(meta["source"], "hoyowiki")
         fandom_img_mock.assert_not_called()
+
+        with mock.patch.object(
+            wiki_assets,
+            "fetch_hoyowiki_menu",
+            side_effect=[
+                {"1229": {"entry_page_id": "1229", "name": "Robin", "icon_url": "https://hw.example/robin_skewed.png"}},
+                {},
+            ],
+        ), mock.patch.object(wiki_assets, "fetch_hoyowiki_entry_name", return_value="Зарянка"), \
+             mock.patch.object(wiki_assets, "fetch_hoyowiki_entry_portrait", return_value=None), \
+             mock.patch.object(wiki_assets, "fetch_fandom_image_url", return_value=("File:Agent Robin Portrait.png", "https://fandom.example/robin_portrait.png")) as fandom_img_mock:
+            zzz_fallback_meta = wiki_assets.resolve_entity_metadata(2, "CHARACTER", "Robin")
+
+        self.assertEqual(zzz_fallback_meta["icon_url"], "https://fandom.example/robin_portrait.png")
+        self.assertEqual(zzz_fallback_meta["source"], "hoyowiki")
+        self.assertEqual(wiki_assets.fandom_image_candidates(2, "CHARACTER", "Robin")[0], "File:Agent Robin Portrait.png")
 
         with mock.patch.object(wiki_assets, "fetch_hoyowiki_menu", return_value={}), \
              mock.patch.object(wiki_assets, "fetch_fandom_image_url", return_value=("File:A.png", "https://fandom.example/a.png")), \
@@ -351,6 +368,29 @@ class Stage1ValidationTests(unittest.TestCase):
         self.assertEqual(fallback_meta["source"], "fandom")
         cands = wiki_assets.fandom_image_candidates(3, "WEAPON", "Burn the Long Night: Luminare")
         self.assertIn("File:Burn the Long Night - Luminare (5) (Icon).png", cands)
+
+    def test_is_skewed_zzz_card_detects_parallelogram_alpha(self):
+        from PIL import Image, ImageDraw
+
+        skewed = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(skewed)
+        for y in range(256):
+            x0 = 10 + int(y * 0.25)
+            x1 = min(255, x0 + 184)
+            draw.line([(x0, y), (x1, y)], fill=(255, 255, 255, 255))
+        self.assertTrue(wiki_assets.is_skewed_zzz_card(skewed))
+
+        square = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+        draw_sq = ImageDraw.Draw(square)
+        draw_sq.rectangle([10, 0, 245, 255], fill=(255, 255, 255, 255))
+        self.assertFalse(wiki_assets.is_skewed_zzz_card(square))
+
+        robin_path = os.path.join(BASE_DIR, "avatars", "2", "characters", "robin.png")
+        with Image.open(robin_path) as robin_im:
+            self.assertEqual(robin_im.format, "PNG")
+            self.assertEqual(robin_im.mode, "RGBA")
+            self.assertEqual(robin_im.size, (256, 256))
+            self.assertFalse(wiki_assets.is_skewed_zzz_card(robin_im))
 
 
 if __name__ == "__main__":

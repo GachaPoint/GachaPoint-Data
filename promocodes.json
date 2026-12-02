@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-02T07:39:35Z",
+  "updated_at": "2026-12-02T14:36:15Z",
   "codes": [
     {
       "id": "ennead_0_qyjwqvri39be",
@@ -19,7 +19,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": true
     },
@@ -40,7 +40,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": true
     },
@@ -61,7 +61,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": true
     },
@@ -69,10 +69,11 @@
       "id": "scraped_0_poymansxf877",
       "game_type": 0,
       "code": "POYMANSXF877",
-      "rewards_description_ru": "20 Камней Истока",
-      "rewards_description_en": "20 Primogems",
+      "rewards_description_ru": "20 Камней Истока, 160 Репликационные геоды",
+      "rewards_description_en": "20 Primogems, 160 Geode of Replication",
       "reward_types": [
-        "PRIMOGEM"
+        "PRIMOGEM",
+        "MATERIAL"
       ],
       "status": "ACTIVE",
       "expires_at": null,
@@ -81,7 +82,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": true
     },
@@ -102,7 +103,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": true
     },
@@ -110,11 +111,13 @@
       "id": "scraped_0_cdof4x83h7x2",
       "game_type": 0,
       "code": "CDOF4X83H7X2",
-      "rewards_description_ru": "10 000 Моры, 10 Опыта искателя",
-      "rewards_description_en": "10 000 Mora, 10 Adventurer's Exp",
+      "rewards_description_ru": "10 000 Моры, 10 Опыта искателя, 5 Волшебная руда усиления, 5 Жареная лапша с рыбой, 5 Курица в остром соусе",
+      "rewards_description_en": "10 000 Mora, 10 Adventurer's Exp, 5 Fine Enhancement Ore, 5 Stir-Fried Fish Noodles, 5 Jueyun Chili Chicken",
       "reward_types": [
         "MORA",
-        "EXP"
+        "EXP",
+        "EXP_MATERIAL",
+        "FOOD"
       ],
       "status": "ACTIVE",
       "expires_at": null,
@@ -123,7 +126,7 @@
       "is_active": true,
       "verification_status": "verified",
       "expiry_confidence": "unknown",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "source_type": "trusted_api",
       "checked_note": "",
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes"
@@ -145,7 +148,7 @@
       "expires_at": null,
       "verification_status": "verified",
       "expiry_confidence": "unknown",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "source_type": "trusted_api",
       "checked_note": "",
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes"
@@ -154,11 +157,13 @@
       "id": "ennead_0_azhgg7h2zqzs",
       "game_type": 0,
       "code": "AZHGG7H2ZQZS",
-      "rewards_description_ru": "10 000 Моры, 10 Опыта искателя",
-      "rewards_description_en": "10 000 Mora, 10 Adventurer's Exp",
+      "rewards_description_ru": "10 000 Моры, 10 Опыта искателя, 5 Волшебная руда усиления, 5 Курица в остром соусе, 5 Жареная лапша с рыбой",
+      "rewards_description_en": "10 000 Mora, 10 Adventurer's Exp, 5 Fine Enhancement Ore, 5 Jueyun Chili Chicken, 5 Stir-Fried Fish Noodles",
       "reward_types": [
         "MORA",
-        "EXP"
+        "EXP",
+        "EXP_MATERIAL",
+        "FOOD"
       ],
       "status": "ACTIVE",
       "expires_at": null,
@@ -167,7 +172,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": true
     },
@@ -215,10 +220,11 @@
       "id": "ennead_1_aeonaha",
       "game_type": 1,
       "code": "AEONAHA",
-      "rewards_description_ru": "3 Путеводителей",
-      "rewards_description_en": "3 Traveler's Guides",
+      "rewards_description_ru": "3 Путеводителей, 2 Воздушный шар Эона",
+      "rewards_description_en": "3 Traveler's Guides, 2 Aeon Balloon",
       "reward_types": [
-        "EXP"
+        "EXP",
+        "ITEM"
       ],
       "status": "ACTIVE",
       "expires_at": null,
@@ -227,7 +233,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/starrail/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": true
     },
@@ -389,7 +395,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": true
     },
@@ -410,7 +416,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": true
     },
@@ -431,7 +437,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": true
     },
@@ -452,7 +458,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": true
     },
@@ -473,7 +479,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": true
     },
@@ -493,7 +499,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": true,
       "source_id": "167509"
@@ -589,10 +595,12 @@
       "id": "scraped_3_zbl0w0qi8t",
       "game_type": 3,
       "code": "ZBL0W0QI8T",
-      "rewards_description_ru": "500 Астерита",
-      "rewards_description_en": "500 Asterite",
+      "rewards_description_ru": "500 Астерита, 1 Зелье выносливости, 4 Билета отпуска ХОХО",
+      "rewards_description_en": "500 Asterite, 1 Stamina Potion, 4 HOHO Vacation Tickets",
       "reward_types": [
-        "ASTERITE"
+        "ASTERITE",
+        "MATERIAL",
+        "ITEM"
       ],
       "status": "ACTIVE",
       "expires_at": null,
@@ -601,7 +609,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": true
     },
@@ -622,7 +630,7 @@
       "verification_status": "verified",
       "expiry_confidence": "unknown",
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "source_type": "trusted_api"
     },
     {
@@ -642,7 +650,7 @@
       "verification_status": "verified",
       "expiry_confidence": "unknown",
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "source_type": "trusted_api"
     },
     {
@@ -662,7 +670,7 @@
       "verification_status": "verified",
       "expiry_confidence": "unknown",
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "source_type": "trusted_api"
     },
     {
@@ -682,7 +690,7 @@
       "verification_status": "verified",
       "expiry_confidence": "unknown",
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "source_type": "trusted_api"
     },
     {
@@ -702,17 +710,19 @@
       "verification_status": "verified",
       "expiry_confidence": "unknown",
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "source_type": "trusted_api"
     },
     {
       "id": "scraped_3_l3srl2hw5k",
       "game_type": 3,
       "code": "L3SRL2HW5K",
-      "rewards_description_ru": "500 Астерита",
-      "rewards_description_en": "500 Asterite",
+      "rewards_description_ru": "500 Астерита, 1 Зелье выносливости, 4 Билета отпуска ХОХО",
+      "rewards_description_en": "500 Asterite, 1 Stamina Potion, 4 HOHO Vacation Tickets",
       "reward_types": [
-        "ASTERITE"
+        "ASTERITE",
+        "MATERIAL",
+        "ITEM"
       ],
       "status": "ACTIVE",
       "expires_at": null,
@@ -721,7 +731,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:11Z",
+      "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": true
     },

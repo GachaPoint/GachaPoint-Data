@@ -46,14 +46,18 @@ except ImportError:
         print(f"[Alert] Codes needing review: {len(items)}")
 
 try:
+    from scripts.parsers import fandom_parser
     from scripts.parsers.fandom_parser import parse_all_games
 except ImportError:
+    fandom_parser = None
     def parse_all_games():
         return []
 
 try:
+    from scripts.parsers import ennead_parser
     from scripts.parsers.ennead_parser import parse_ennead_codes, parse_ennead_banners
 except ImportError:
+    ennead_parser = None
     def parse_ennead_codes():
         return []
     def parse_ennead_banners(catalog_lookup, catalog_path=None):
@@ -698,9 +702,7 @@ def moderate_promocodes(data: dict, active_scraped_keys: Optional[set] = None) -
             else:
                 item["expiry_confidence"] = "unknown"
                 if created_at_dt is not None and (now - created_at_dt).days >= 45:
-                    if active_scraped_keys and key in active_scraped_keys:
-                        is_expired = False
-                    else:
+                    if active_scraped_keys is not None and key not in active_scraped_keys:
                         is_expired = True
 
         item["is_stream"] = is_live_stream
@@ -1091,6 +1093,14 @@ def save_quarantined_codes(
     print(f"Saved {len(merged)} quarantined code candidates to {path}")
 
 
+def emit_gha_warning(message: str):
+    print(f"::warning::{message}")
+
+
+def emit_gha_error(message: str):
+    print(f"::error::{message}", file=sys.stderr)
+
+
 def main():
     parser = argparse.ArgumentParser(description="GachaPoint Data Hub Sync")
     parser.add_argument("--add-code", nargs=4, metavar=("GAME_TYPE", "CODE", "REWARDS", "STATUS"),
@@ -1111,38 +1121,74 @@ def main():
         quarantined_codes = []
         expired_scraped_keys = set()
 
-        # 1. Automated scraping from Fandom MediaWiki and Ennead
-        active_scraped_keys = set()
-        if not args.no_scrape:
-            try:
-                print("Running automated web scraping for Genshin, HSR, ZZZ and HI3...")
-                scraped = parse_all_games()
-                try:
-                    ennead_codes = parse_ennead_codes()
-                    scraped.extend(ennead_codes)
-                except Exception as ee:
-                    print(f"[Warning] Ennead codes scraper failed: {ee}")
+        active_scraped_keys: Optional[set] = None
+        promo_scrape_incomplete = args.no_scrape
 
-                expired_scraped_keys = {
-                    (int(item.get("game_type", 0)), (item.get("code") or "").strip().upper())
-                    for item in scraped
-                    if item.get("status") == "EXPIRED"
-                }
+        if not args.no_scrape:
+            print("Running automated web scraping for Genshin, HSR, ZZZ and HI3...")
+            scraped = []
+            fandom_failed = False
+            fandom_errors: Dict[int, str] = {}
+            ennead_failed = False
+            ennead_errors: Dict[int, str] = {}
+
+            if fandom_parser is not None and hasattr(fandom_parser, "LAST_SCRAPE_ERRORS"):
+                fandom_parser.LAST_SCRAPE_ERRORS.clear()
+            try:
+                fandom_codes = parse_all_games()
+                scraped.extend(fandom_codes)
+                if fandom_parser is not None and hasattr(fandom_parser, "LAST_SCRAPE_ERRORS"):
+                    fandom_errors = dict(fandom_parser.LAST_SCRAPE_ERRORS)
+                if len(fandom_errors) >= 4:
+                    fandom_failed = True
+            except Exception as e:
+                fandom_failed = True
+                fandom_errors = {-1: str(e)}
+
+            if ennead_parser is not None and hasattr(ennead_parser, "LAST_CODE_ERRORS"):
+                ennead_parser.LAST_CODE_ERRORS.clear()
+            try:
+                ennead_codes = parse_ennead_codes()
+                scraped.extend(ennead_codes)
+                if ennead_parser is not None and hasattr(ennead_parser, "LAST_CODE_ERRORS"):
+                    ennead_errors = dict(ennead_parser.LAST_CODE_ERRORS)
+                if len(ennead_errors) >= 4:
+                    ennead_failed = True
+            except Exception as ee:
+                ennead_failed = True
+                ennead_errors = {-1: str(ee)}
+
+            if fandom_failed and ennead_failed:
+                emit_gha_error(
+                    f"All promo code scrapers failed (fandom={fandom_errors}, ennead={ennead_errors}). "
+                    "Aborting without overwriting promocodes.json."
+                )
+                sys.exit(1)
+
+            if fandom_failed or ennead_failed or fandom_errors or ennead_errors:
+                promo_scrape_incomplete = True
+                emit_gha_warning(
+                    f"Partial promo code scrape failure (fandom={fandom_errors}, ennead={ennead_errors}). "
+                    "Absence-based expiration disabled; continuing with surviving sources."
+                )
+
+            expired_scraped_keys = {
+                (int(item.get("game_type", 0)), (item.get("code") or "").strip().upper())
+                for item in scraped
+                if item.get("status") == "EXPIRED"
+            }
+            if not promo_scrape_incomplete:
                 active_scraped_keys = {
                     (int(item.get("game_type", 0)), (item.get("code") or "").strip().upper())
                     for item in scraped
                     if item.get("status") != "EXPIRED"
                 }
-                new_scraped, quarantined_codes = import_scraped_codes(promo_data, scraped)
-                all_new_codes.extend(new_scraped)
-            except Exception as e:
-                print(f"[Warning] Automated scraper encountered non-fatal error: {e}")
+            new_scraped, quarantined_codes = import_scraped_codes(promo_data, scraped)
+            all_new_codes.extend(new_scraped)
 
-        # 2. Auto-import from pending_codes.json queue
         _, pending_added = import_pending_codes(promo_data, pending_file)
         all_new_codes.extend(pending_added)
 
-        # 3. Manual addition via CLI
         if args.add_code:
             g_type = int(args.add_code[0])
             raw_code = args.add_code[1].strip().upper()
@@ -1167,7 +1213,6 @@ def main():
             all_new_codes.append(new_entry)
             print(f"Manually added code {raw_code} for game {g_type}")
 
-        # 4. Official-source verification for discovered and quarantined codes
         existing_quarantine = load_json(
             os.path.join(base_dir, "quarantine_codes.json"),
             {"schema_version": 1, "codes": []},
@@ -1193,33 +1238,37 @@ def main():
                 )
                 all_new_codes.extend(verified_by_official)
             except Exception as e:
-                print(f"[Warning] Official code verification encountered an error: {e}")
+                promo_scrape_incomplete = True
+                active_scraped_keys = None
+                emit_gha_warning(f"Official code verification encountered an error: {e}")
 
-        # 5. Moderation & deduplication
         promo_data = moderate_promocodes(promo_data, active_scraped_keys)
         quarantined_codes.extend(quarantine_unverified_codes(promo_data))
         quarantined_codes = merge_quarantine([], quarantined_codes)
         quarantined_codes = prune_quarantined_codes(
             quarantined_codes, promo_data, expired_scraped_keys
         )
-        save_json(promocodes_file, promo_data)
         published_promo_keys = {
             (int(c.get("game_type", 0)), (c.get("code") or "").strip().upper())
             for c in promo_data.get("codes", [])
         }
-        save_quarantined_codes(base_dir, quarantined_codes, published_promo_keys)
 
         newly_quarantined_codes = [
             c for c in quarantined_codes
             if (int(c.get("game_type", 0)), (c.get("code") or "").strip().upper()) not in existing_quarantine_keys
         ]
-        if newly_quarantined_codes:
-            notify_code_review(newly_quarantined_codes)
 
-        # 6. Banner announcements scraping & calendar moderation
-        if os.path.exists(banners_file):
+        has_banners = os.path.exists(banners_file)
+        banner_data = None
+        weapon_banner_data = None
+        weapon_banners_file = os.path.join(base_dir, "weapon_banners.json")
+        pending_banners: List[Dict[str, Any]] = []
+        published_banner_keys = set()
+        new_pending_banners: List[Dict[str, Any]] = []
+        newly_added_banners: List[Dict[str, Any]] = []
+
+        if has_banners:
             banner_data = load_json(banners_file, {"schema_version": 1, "games": []})
-            weapon_banners_file = os.path.join(base_dir, "weapon_banners.json")
             weapon_banner_data = load_json(
                 weapon_banners_file,
                 {"schema_version": 1, "games": [{"game_type": i, "banners": []} for i in range(4)]},
@@ -1232,75 +1281,105 @@ def main():
                 (int(b.get("game_type", 0)), b.get("id", ""))
                 for b in existing_pending
             }
-            newly_added_banners = []
             weapon_banners_list = []
 
             if not args.no_scrape:
+                catalog_file = os.path.join(base_dir, "game_catalog.json")
+                print("Running automated official data scraping...")
+                official_data: Dict[str, Any] = {"banners": [], "weapon_banners": [], "patches": {}, "errors": {}}
+                official_failed_all = False
+                official_errors: Dict[Any, Any] = {}
                 try:
-                    catalog_file = os.path.join(base_dir, "game_catalog.json")
-                    print("Running automated official data scraping...")
                     official_data = parse_all_official_data(catalog_file)
-                    if official_data.get("errors"):
-                        print(
-                            f"[Warning] Some official banner parsers failed: {official_data['errors']}",
-                            file=sys.stderr,
-                        )
-                    banners_list = list(official_data.get("banners", []))
-                    weapon_banners_list = list(official_data.get("weapon_banners", []))
-                    try:
-                        catalog_lookup = load_catalog_lookup(catalog_file)
-                        ennead_banners = parse_ennead_banners(catalog_lookup, catalog_path=catalog_file)
-                        banners_list.extend(ennead_banners)
-                    except Exception as eb:
-                        print(f"[Warning] Ennead banners scraper failed: {eb}")
-
-                    newly_added_banners, _ = import_scraped_banners(
-                        banner_data, banners_list
-                    )
-                    merge_official_patches(banner_data, official_data.get("patches", {}))
+                    official_errors = official_data.get("errors") or {}
+                    if len(official_errors) >= 4:
+                        official_failed_all = True
                 except Exception as e:
-                    print(f"[Warning] Banner parser failed: {e}", file=sys.stderr)
+                    official_failed_all = True
+                    official_errors = {"all": str(e)}
+
+                banners_list = list(official_data.get("banners", []))
+                weapon_banners_list = list(official_data.get("weapon_banners", []))
+
+                ennead_banners_failed = False
+                ennead_banner_errors: Dict[Any, Any] = {}
+                if ennead_parser is not None and hasattr(ennead_parser, "LAST_BANNER_ERRORS"):
+                    ennead_parser.LAST_BANNER_ERRORS.clear()
+                try:
+                    catalog_lookup = load_catalog_lookup(catalog_file)
+                    ennead_banners = parse_ennead_banners(catalog_lookup, catalog_path=catalog_file)
+                    banners_list.extend(ennead_banners)
+                    if ennead_parser is not None and hasattr(ennead_parser, "LAST_BANNER_ERRORS"):
+                        ennead_banner_errors = dict(ennead_parser.LAST_BANNER_ERRORS)
+                    if len(ennead_banner_errors) >= 3:
+                        ennead_banners_failed = True
+                except Exception as eb:
+                    ennead_banners_failed = True
+                    ennead_banner_errors = {"all": str(eb)}
+
+                if official_failed_all:
+                    emit_gha_error(
+                        f"Critical banner parser failure (official={official_errors}, ennead={ennead_banner_errors}). "
+                        "Aborting without overwriting datasets."
+                    )
+                    sys.exit(1)
+
+                if official_errors or ennead_banners_failed or ennead_banner_errors:
+                    emit_gha_warning(
+                        f"Partial banner parser failure (official={official_errors}, ennead={ennead_banner_errors}). "
+                        "Continuing with surviving sources."
+                    )
+
+                newly_added_banners, _ = import_scraped_banners(
+                    banner_data, banners_list
+                )
+                merge_official_patches(banner_data, official_data.get("patches", {}))
 
             if weapon_banners_list:
                 import_scraped_banners(weapon_banner_data, weapon_banners_list)
             weapon_banner_data = moderate_banners(weapon_banner_data)
-            save_json(weapon_banners_file, weapon_banner_data)
-
             banner_data = moderate_banners(banner_data)
             pending_banners = quarantine_unverified_banners(banner_data)
-            published_keys = {
+            published_banner_keys = {
                 (game.get("game_type", 0), banner.get("id", ""))
                 for game in banner_data.get("games", [])
                 for banner in game.get("banners", [])
                 if banner.get("verification_status") == "verified"
             }
-            save_pending_banners(base_dir, pending_banners, published_keys)
-            save_json(banners_file, banner_data)
-
             new_pending_banners = [
                 b for b in pending_banners
                 if (int(b.get("game_type", 0)), b.get("id", "")) not in existing_pending_keys
             ]
-            if new_pending_banners:
-                notify_pending_banners(new_pending_banners)
 
-            if newly_added_banners:
-                today = datetime.now(timezone.utc).date()
-                future_new_banners = [
-                    b for b in newly_added_banners
-                    if parse_date(b.get("end_date")) is None or parse_date(b.get("end_date")) >= today
-                ]
-                if future_new_banners:
-                    notify_new_banners(future_new_banners)
+        save_json(promocodes_file, promo_data)
+        save_quarantined_codes(base_dir, quarantined_codes, published_promo_keys)
+        if has_banners:
+            save_json(weapon_banners_file, weapon_banner_data)
+            save_pending_banners(base_dir, pending_banners, published_banner_keys)
+            save_json(banners_file, banner_data)
 
-        # 7. Telegram notification on new codes
+        if newly_quarantined_codes:
+            notify_code_review(newly_quarantined_codes)
+        if new_pending_banners:
+            notify_pending_banners(new_pending_banners)
+        if newly_added_banners:
+            today = datetime.now(timezone.utc).date()
+            future_new_banners = [
+                b for b in newly_added_banners
+                if parse_date(b.get("end_date")) is None or parse_date(b.get("end_date")) >= today
+            ]
+            if future_new_banners:
+                notify_new_banners(future_new_banners)
         if all_new_codes:
             notify_new_codes(all_new_codes)
 
         print("Sync completed successfully.")
 
+    except SystemExit:
+        raise
     except Exception as e:
         tb = traceback.format_exc()
+        emit_gha_error(f"Critical sync failure: {e}")
         print(f"[CRITICAL ERROR] Sync failed: {e}\n{tb}", file=sys.stderr)
         if not os.environ.get("GITHUB_RUN_ID"):
             notify_failure("Data Hub Sync Failed", str(e))

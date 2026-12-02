@@ -15,6 +15,8 @@ from scripts.parsers.official_banners_parser import (
 
 BASE_URL = "https://api.ennead.cc/mihoyo"
 SLUGS = {0: "genshin", 1: "starrail", 2: "zenless", 3: "honkai"}
+LAST_CODE_ERRORS: Dict[int, str] = {}
+LAST_BANNER_ERRORS: Dict[int, str] = {}
 JUNK_REWARD_STRINGS = {
     "free items",
     "in-game rewards",
@@ -64,6 +66,7 @@ def normalize_ennead_rewards(raw_rewards: Any, game_type: int) -> Tuple[str, str
 
 
 def parse_ennead_codes() -> List[Dict[str, Any]]:
+    LAST_CODE_ERRORS.clear()
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     results = []
 
@@ -71,6 +74,7 @@ def parse_ennead_codes() -> List[Dict[str, Any]]:
         url = f"{BASE_URL}/{slug}/codes"
         data = fetch_json_safe(url, timeout=10)
         if not data or not isinstance(data, dict):
+            LAST_CODE_ERRORS[game_type] = f"Failed to fetch {url}"
             continue
 
         active_codes = data.get("active", [])
@@ -126,6 +130,7 @@ def parse_ennead_banners(
     catalog_lookup: Dict[int, Dict[str, Dict[str, Any]]],
     catalog_path: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
+    LAST_BANNER_ERRORS.clear()
     banners = []
     now = datetime.now(timezone.utc).date()
 
@@ -156,6 +161,7 @@ def parse_ennead_banners(
         url = f"{BASE_URL}/{slug}/calendar"
         data = fetch_json_safe(url, timeout=10)
         if not data or not isinstance(data, dict):
+            LAST_BANNER_ERRORS[game_type] = f"Failed to fetch {url}"
             continue
 
         raw_banners = data.get("banners", [])

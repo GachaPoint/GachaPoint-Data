@@ -37,6 +37,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -70,14 +72,6 @@ jobs:
           set -euo pipefail
           python -m scripts.tools.lint_data --strict
 
-      - name: Notify Telegram on Failure
-        if: failure()
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          python -m scripts.lib.notify --failure "Verify promo code workflow failed. Run ID: $GITHUB_RUN_ID"
-
       - name: Commit and push
         shell: bash
         env:
@@ -95,5 +89,27 @@ jobs:
             echo "No changes detected."
           else
             git commit -m "chore(data): verify promo code $CODE [skip ci]"
+            git pull --rebase origin main
             git push
           fi
+
+      - name: Sync legacy mirror for v0.3.2 clients
+        shell: bash
+        env:
+          LEGACY_MIRROR_TOKEN: ${{ secrets.LEGACY_MIRROR_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${LEGACY_MIRROR_TOKEN:-}" ]; then
+            echo "LEGACY_MIRROR_TOKEN is not set" >&2
+            exit 1
+          fi
+          git config --local --unset-all http.https://github.com/.extraheader || true
+          git push --force "https://x-access-token:${LEGACY_MIRROR_TOKEN}@github.com/MenshovAnton/GachaPoint-Data.git" HEAD:main
+
+      - name: Notify Telegram on Failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m scripts.lib.notify --failure "Verify promo code workflow failed. Run ID: $GITHUB_RUN_ID"

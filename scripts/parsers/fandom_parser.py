@@ -7,10 +7,14 @@ and anchor-based expiration dates (preventing the sliding window bug).
 
 import re
 import json
+import time
+import urllib.error
 import urllib.request
 import urllib.parse
 from datetime import datetime, timezone, timedelta
 from typing import List, Dict, Any, Optional, Tuple
+
+LAST_SCRAPE_ERRORS: Dict[int, str] = {}
 
 GAMES_CONFIG = {
     0: {
@@ -62,7 +66,12 @@ DISALLOWED_CODES = {
 }
 
 
-def fetch_page_wikitext(wiki_name: str, page_title: str) -> Optional[str]:
+def fetch_page_wikitext(
+    wiki_name: str,
+    page_title: str,
+    max_attempts: int = 3,
+    base_delay: float = 1.0,
+) -> Optional[str]:
     """Fetches wikitext from MediaWiki API with timeout and robust headers."""
     api_url = f"https://{wiki_name}.fandom.com/api.php"
     params = {
@@ -77,15 +86,29 @@ def fetch_page_wikitext(wiki_name: str, page_title: str) -> Optional[str]:
         headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) GachaPointDataHub/2.0"}
     )
 
-    try:
-        with urllib.request.urlopen(req, timeout=12) as response:
-            if response.status == 200:
-                body = response.read().decode("utf-8")
-                data = json.loads(body)
-                if "parse" in data and "wikitext" in data["parse"]:
-                    return data["parse"]["wikitext"].get("*", "")
-    except Exception as e:
-        print(f"[Parser] Failed to fetch {wiki_name}/{page_title}: {e}")
+    for attempt in range(max_attempts):
+        try:
+            with urllib.request.urlopen(req, timeout=12) as response:
+                if response.status == 200:
+                    body = response.read().decode("utf-8")
+                    data = json.loads(body)
+                    if "parse" in data and "wikitext" in data["parse"]:
+                        return data["parse"]["wikitext"].get("*", "")
+                if response.status not in (429,) and response.status < 500:
+                    return None
+        except urllib.error.HTTPError as e:
+            print(f"[Parser] HTTP {e.code} fetching {wiki_name}/{page_title} (attempt {attempt + 1}/{max_attempts}): {e}")
+            if e.code != 429 and e.code < 500:
+                return None
+        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
+            print(f"[Parser] Failed to fetch {wiki_name}/{page_title} (attempt {attempt + 1}/{max_attempts}): {e}")
+        except Exception as e:
+            print(f"[Parser] Unexpected error fetching {wiki_name}/{page_title}: {e}")
+            return None
+
+        if attempt < max_attempts - 1:
+            time.sleep(base_delay * (2 ** attempt))
+
     return None
 
 
@@ -508,6 +531,9 @@ def parse_game_promocodes(game_type: int) -> List[Dict[str, Any]]:
         return []
 
     wikitext = fetch_page_wikitext(config["wiki"], config["page"])
+    if wikitext is None:
+        LAST_SCRAPE_ERRORS[game_type] = f"Failed to fetch {config['wiki']}/{config['page']}"
+        return []
     if not wikitext:
         return []
 
@@ -519,7 +545,9 @@ def parse_game_promocodes(game_type: int) -> List[Dict[str, Any]]:
 
     if config.get("history_page"):
         hist_text = fetch_page_wikitext(config["wiki"], config["history_page"])
-        if hist_text:
+        if hist_text is None:
+            LAST_SCRAPE_ERRORS[game_type] = f"Failed to fetch {config['wiki']}/{config['history_page']}"
+        elif hist_text:
             hist_items = parse_section_rows(hist_text, game_type, is_section_expired=True, seen_codes=seen_codes)
             expired_items.extend(hist_items)
 
@@ -530,12 +558,14 @@ def parse_game_promocodes(game_type: int) -> List[Dict[str, Any]]:
 
 def parse_all_games() -> List[Dict[str, Any]]:
     """Runs scrapers for Genshin, HSR, ZZZ, and HI3 with isolated exception safety."""
+    LAST_SCRAPE_ERRORS.clear()
     all_codes = []
     for g_type in [0, 1, 2, 3]:
         try:
             codes = parse_game_promocodes(g_type)
             all_codes.extend(codes)
         except Exception as e:
+            LAST_SCRAPE_ERRORS[g_type] = str(e)
             print(f"[Parser] Error scraping game {g_type}: {e}")
     return all_codes
 

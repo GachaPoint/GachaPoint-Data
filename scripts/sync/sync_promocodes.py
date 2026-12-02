@@ -20,6 +20,10 @@ from datetime import datetime, timezone, timedelta
 from typing import List, Dict, Any, Tuple, Optional
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
+from scripts.lib.permanent_codes import load_permanent_codes
 
 # Safe imports for alerts and parsers
 try:
@@ -93,48 +97,7 @@ def is_placeholder_reward(text: str) -> bool:
     clean = (text or "").strip().lower()
     return not clean or "внутриигровые" in clean or clean in BARE_REWARD_DESCRIPTIONS
 
-PERMANENT_CODES = {
-    (0, "GENSHINGIFT"): {
-        "rewards_description_ru": "50 Камней Истока, 3 Опыта героя",
-        "rewards_description_en": "50 Primogems, 3 Hero's Wit",
-        "reward_types": ["PRIMOGEM", "EXP"]
-    },
-    (1, "STARRAILGIFT"): {
-        "rewards_description_ru": "50 Звёздного нефрита, 2 Путеводителя, 10 000 Кредитов",
-        "rewards_description_en": "50 Stellar Jade, 2 Traveler's Guide, 10,000 Credits",
-        "reward_types": ["JADE", "EXP", "CREDIT"]
-    },
-    (2, "ZENLESSGIFT"): {
-        "rewards_description_ru": "50 Полихромов, 2 Журнала специалиста, 3 Источника питания",
-        "rewards_description_en": "50 Polychromes, 2 Official Investigator Logs, 3 W-Engine Power Supplies",
-        "reward_types": ["POLYCHROME", "EXP"]
-    },
-    (3, "HONKAIGIFT"): {
-        "rewards_description_ru": "30 Кристаллов, 2 000 Монет",
-        "rewards_description_en": "30 Crystals, 2,000 Coins",
-        "reward_types": ["CRYSTAL"]
-    },
-    (1, "CREATIONNYMPH"): {
-        "rewards_description_ru": "60 Звёздного нефрита, 1 Топливо, 1 Героическая переменная",
-        "rewards_description_en": "60 Stellar Jade, 1 Fuel, 1 Heroic Variable",
-        "reward_types": ["JADE", "MATERIAL", "ITEM"]
-    },
-    (1, "FAREWELL"): {
-        "rewards_description_ru": "60 Звёздного нефрита, 1 Топливо",
-        "rewards_description_en": "60 Stellar Jade, 1 Fuel",
-        "reward_types": ["JADE", "MATERIAL"]
-    },
-    (1, "IFYOUAREREADINGTHIS"): {
-        "rewards_description_ru": "60 Звёздного нефрита, 1 Топливо",
-        "rewards_description_en": "60 Stellar Jade, 1 Fuel",
-        "reward_types": ["JADE", "MATERIAL"]
-    },
-    (1, "OMEGA"): {
-        "rewards_description_ru": "60 Звёздного нефрита, 1 Топливо",
-        "rewards_description_en": "60 Stellar Jade, 1 Fuel",
-        "reward_types": ["JADE", "MATERIAL"]
-    }
-}
+PERMANENT_CODES, MANDATORY_PERMANENT_CODES = load_permanent_codes(ROOT_DIR)
 
 
 def validate_code(code: str) -> bool:
@@ -214,12 +177,7 @@ def validate_dataset_before_save(filepath: str, data: dict):
             raise ValueError(f"Safety abort: {filepath} code count ({len(codes)}) below minimum safe threshold")
 
         existing_perms = {(c.get("game_type"), c.get("code")) for c in codes if c.get("status") == "PERMANENT"}
-        mandatory_perms = {
-            (0, "GENSHINGIFT"),
-            (1, "STARRAILGIFT"),
-            (2, "ZENLESSGIFT"),
-            (3, "HONKAIGIFT")
-        }
+        _, mandatory_perms = load_permanent_codes(os.path.dirname(os.path.abspath(filepath)))
         missing_perms = mandatory_perms - existing_perms
         if missing_perms:
             raise ValueError(f"Safety abort: {filepath} is missing mandatory permanent codes: {missing_perms}")

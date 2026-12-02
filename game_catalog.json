@@ -7741,14 +7741,15 @@
           ]
         },
         {
-          "name_ru": "Sol Exuvia",
+          "name_ru": "Солярный экзувий",
           "name_en": "Sol Exuvia",
           "rarity": "S",
           "type": "WEAPON",
           "is_standard": false,
           "icon_path": "avatars/2/weapons/sol_exuvia.png",
           "aliases": [
-            "Sol Exuvia"
+            "Sol Exuvia",
+            "Солярный экзувий"
           ]
         },
         {
@@ -7845,14 +7846,15 @@
           ]
         },
         {
-          "name_ru": "Bloodmarrow Coffer",
+          "name_ru": "Кроветворный ларец",
           "name_en": "Bloodmarrow Coffer",
           "rarity": "A",
           "type": "WEAPON",
           "is_standard": false,
           "icon_path": "avatars/2/weapons/bloodmarrow_coffer.png",
           "aliases": [
-            "Bloodmarrow Coffer"
+            "Bloodmarrow Coffer",
+            "Кроветворный ларец"
           ]
         },
         {
@@ -8346,7 +8348,7 @@
           "rarity": "S",
           "type": "WEAPON",
           "is_standard": false,
-          "icon_path": "",
+          "icon_path": "avatars/2/weapons/dragonfire_mirage.png",
           "aliases": [
             "Dragonfire Mirage",
             "Огнедышащий мираж"
@@ -8358,10 +8360,55 @@
           "rarity": "S",
           "type": "WEAPON",
           "is_standard": false,
-          "icon_path": "",
+          "icon_path": "avatars/2/weapons/iridescent_starsong.png",
           "aliases": [
             "Iridescent Starsong",
             "Звёздные переливы"
+          ]
+        },
+        {
+          "name_ru": "Зарянка",
+          "name_en": "Robin",
+          "rarity": "S",
+          "type": "CHARACTER",
+          "is_standard": false,
+          "icon_path": "avatars/2/characters/robin.png",
+          "aliases": [
+            "Зарянка",
+            "Robin"
+          ]
+        },
+        {
+          "name_ru": "Gift of Stardust",
+          "name_en": "Gift of Stardust",
+          "rarity": "S",
+          "type": "WEAPON",
+          "is_standard": false,
+          "icon_path": "avatars/2/weapons/gift_of_stardust.png",
+          "aliases": [
+            "Gift of Stardust"
+          ]
+        },
+        {
+          "name_ru": "Collision Potential",
+          "name_en": "Collision Potential",
+          "rarity": "A",
+          "type": "WEAPON",
+          "is_standard": false,
+          "icon_path": "avatars/2/weapons/collision_potential.png",
+          "aliases": [
+            "Collision Potential"
+          ]
+        },
+        {
+          "name_ru": "Standard Blocking Technique",
+          "name_en": "Standard Blocking Technique",
+          "rarity": "A",
+          "type": "WEAPON",
+          "is_standard": false,
+          "icon_path": "avatars/2/weapons/standard_blocking_technique.png",
+          "aliases": [
+            "Standard Blocking Technique"
           ]
         }
       ]

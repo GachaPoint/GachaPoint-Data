@@ -1,151 +1,81 @@
+import argparse
 import json
 import os
-import re
-import urllib.parse
-import urllib.request
+import sys
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
+from scripts.lib.wiki_assets import (
+    FANDOM_HOSTS,
+    download_and_format_avatar,
+    fandom_image_candidates,
+    fetch_fandom_image_url,
+    fetch_fandom_langlinks,
+    fetch_fandom_langlinks_for_titles,
+    fetch_hoyowiki_catalog_entries,
+    normalize_name,
+    slugify,
+)
+
 CATALOG_PATH = os.path.join(ROOT_DIR, "game_catalog.json")
 
 
-def fetch_json(url, headers=None, data=None):
-    h = {"User-Agent": "Mozilla/5.0 GachaPointDataHub/2.0"}
-    if headers:
-        h.update(headers)
-    req = urllib.request.Request(url, data=data, headers=h, method="POST" if data else "GET")
-    with urllib.request.urlopen(req, timeout=15) as r:
-        return json.loads(r.read().decode("utf-8"))
+def _mirror_catalog(catalog: dict):
+    android_assets_catalog = os.path.join(
+        ROOT_DIR, "..", "GachaPoint", "app", "src", "main", "assets", "data", "game_catalog.json"
+    )
+    if os.path.isdir(os.path.dirname(android_assets_catalog)):
+        with open(android_assets_catalog, "w", encoding="utf-8") as f:
+            json.dump(catalog, f, ensure_ascii=False, indent=2)
+            f.write("\n")
 
 
-def fetch_hoyowiki_weapons(app, menu_id, game_type):
-    def fetch_lang(lang):
-        items = {}
-        page = 1
-        while True:
-            payload = json.dumps({"menu_id": menu_id, "page_num": page, "page_size": 50}).encode("utf-8")
-            res = fetch_json(
-                "https://sg-wiki-api-static.hoyolab.com/hoyowiki/wapi/get_entry_page_list",
-                headers={
-                    "Content-Type": "application/json",
-                    "x-rpc-language": lang,
-                    "x-rpc-wiki_app": app,
-                    "Referer": "https://wiki.hoyolab.com/",
-                    "Origin": "https://wiki.hoyolab.com",
-                },
-                data=payload,
-            )
-            lst = (res.get("data") or {}).get("list") or []
-            if not lst:
-                break
-            for it in lst:
-                pid = str(it.get("entry_page_id", ""))
-                if pid:
-                    items[pid] = it
-            total = int((res.get("data") or {}).get("total") or 0)
-            if page * 50 >= total:
-                break
-            page += 1
-        return items
-
-    en_map = fetch_lang("en-us")
-    ru_map = fetch_lang("ru-ru")
-    results = []
-    for pid, en_it in en_map.items():
-        fv = en_it.get("filter_values") or {}
-        rarity = None
-        for k, v in fv.items():
-            if "rarity" in k.lower():
-                for val in (v.get("values") or []):
-                    s = str(val).strip()
-                    if game_type in (0, 1):
-                        if "5" in s:
-                            rarity = "5★"
-                        elif "4" in s:
-                            rarity = "4★"
-                    elif game_type == 2:
-                        if s.upper() == "S":
-                            rarity = "S"
-                        elif s.upper() == "A":
-                            rarity = "A"
-        if not rarity:
-            continue
-        en_name = (en_it.get("name") or "").strip()
-        ru_name = ((ru_map.get(pid) or {}).get("name") or en_name).strip()
-        if en_name:
-            results.append({"name_en": en_name, "name_ru": ru_name, "rarity": rarity})
-    return results
-
-
-def fetch_fandom_langlinks(host, category):
-    mapping = {}
-    gcmcontinue = None
-    while True:
-        params = {
-            "action": "query",
-            "generator": "categorymembers",
-            "gcmtitle": category,
-            "gcmnamespace": "0",
-            "gcmlimit": "50",
-            "prop": "langlinks",
-            "lllang": "ru",
-            "lllimit": "max",
-            "format": "json",
-        }
-        if gcmcontinue:
-            params["gcmcontinue"] = gcmcontinue
-        res = fetch_json(f"https://{host}/api.php?{urllib.parse.urlencode(params)}")
-        pages = (res.get("query") or {}).get("pages") or {}
-        for p in pages.values():
-            title = (p.get("title") or "").strip()
-            ll = p.get("langlinks") or []
-            if title and ll:
-                ru_title = (ll[0].get("*") or "").strip()
-                if ru_title:
-                    mapping[title.lower()] = ru_title
-        cont = (res.get("continue") or {}).get("gcmcontinue")
-        if not cont:
-            break
-        gcmcontinue = cont
-    return mapping
-
-
-def norm(s):
-    s = (s or "").lower().replace("ё", "е")
-    s = re.sub(r"[«»\"'’()`.,:;!?★•·\-–—]", " ", s)
-    return re.sub(r"\s+", " ", s).strip()
-
-
-def sync_catalog():
+def sync_catalog(sync_icons: bool = True):
     with open(CATALOG_PATH, "r", encoding="utf-8-sig") as f:
         catalog = json.load(f)
 
-    zzz_fandom_ru = fetch_fandom_langlinks("zenless-zone-zero.fandom.com", "Category:W-Engines")
-    hi3_fandom_ru = fetch_fandom_langlinks("honkaiimpact3.fandom.com", "Category:Weapons")
+    try:
+        zzz_fandom_ru = fetch_fandom_langlinks("zenless-zone-zero.fandom.com", "Category:W-Engines")
+    except Exception as err:
+        print(f"[Warning] Failed to load ZZZ Fandom langlinks: {err}")
+        zzz_fandom_ru = {}
+
+    try:
+        hi3_fandom_ru = fetch_fandom_langlinks("honkaiimpact3.fandom.com", "Category:Weapons")
+    except Exception as err:
+        print(f"[Warning] Failed to load HI3 Fandom langlinks: {err}")
+        hi3_fandom_ru = {}
 
     sources = {
-        0: fetch_hoyowiki_weapons("genshin", 4, 0),
-        1: fetch_hoyowiki_weapons("hsr", 107, 1),
-        2: fetch_hoyowiki_weapons("zzz", 11, 2),
+        0: fetch_hoyowiki_catalog_entries(0, "WEAPON"),
+        1: fetch_hoyowiki_catalog_entries(1, "WEAPON"),
+        2: fetch_hoyowiki_catalog_entries(2, "WEAPON"),
     }
 
     added_count = 0
     updated_ru_count = 0
+    synced_icons_count = 0
 
     for g in catalog.get("games", []):
         gt = int(g.get("game_type", 0))
         items = g.setdefault("items", [])
 
         if gt in sources:
-            by_norm_en = {norm(it.get("name_en", "")): it for it in items}
+            by_norm_en = {normalize_name(it.get("name_en", "")): it for it in items}
             used_ru = {it.get("name_ru", "").strip().lower() for it in items if it.get("name_ru")}
+            hw_icons = {normalize_name(src["name_en"]): src.get("icon_url") for src in sources[gt] if src.get("icon_url")}
 
             for src in sources[gt]:
+                if not src.get("rarity"):
+                    continue
                 en_name = src["name_en"]
                 ru_name = src["name_ru"]
                 if gt == 2 and ru_name == en_name:
                     ru_name = zzz_fandom_ru.get(en_name.lower(), ru_name)
 
-                existing = by_norm_en.get(norm(en_name))
+                existing = by_norm_en.get(normalize_name(en_name))
                 if existing:
                     cur_ru = (existing.get("name_ru") or "").strip()
                     if cur_ru == existing.get("name_en", "").strip() and ru_name != en_name:
@@ -173,12 +103,54 @@ def sync_catalog():
                     "aliases": [ru_name, en_name] if ru_name != en_name else [en_name],
                 }
                 items.append(new_item)
-                by_norm_en[norm(en_name)] = new_item
+                by_norm_en[normalize_name(en_name)] = new_item
                 used_ru.add(ru_name.lower())
                 added_count += 1
 
+            if sync_icons:
+                for it in items:
+                    if it.get("type") != "WEAPON" or it.get("icon_path"):
+                        continue
+                    en_name = (it.get("name_en") or "").strip()
+                    if not en_name:
+                        continue
+                    icon_url = hw_icons.get(normalize_name(en_name))
+                    referer = "https://wiki.hoyolab.com/" if icon_url else None
+                    if not icon_url and gt in FANDOM_HOSTS:
+                        _, icon_url = fetch_fandom_image_url(
+                            FANDOM_HOSTS[gt],
+                            fandom_image_candidates(gt, "WEAPON", en_name),
+                        )
+                        if icon_url:
+                            referer = f"https://{FANDOM_HOSTS[gt]}.fandom.com/"
+                    if icon_url:
+                        rel_path = f"avatars/{gt}/weapons/{slugify(en_name)}.png"
+                        dest_path = os.path.join(ROOT_DIR, rel_path.replace("/", os.sep))
+                        try:
+                            download_and_format_avatar(icon_url, dest_path, referer=referer)
+                            it["icon_path"] = rel_path
+                            synced_icons_count += 1
+                        except Exception as err:
+                            print(f"[Warning] Failed to download icon for {en_name}: {err}")
+
         if gt == 3:
             used_ru = {it.get("name_ru", "").strip().lower() for it in items if it.get("name_ru")}
+            missing_ru_titles = [
+                (it.get("name_en") or "").strip()
+                for it in items
+                if it.get("type") == "WEAPON"
+                and (it.get("name_ru") or "").strip() == (it.get("name_en") or "").strip()
+                and (it.get("name_en") or "").strip()
+                and (it.get("name_en") or "").strip().lower() not in hi3_fandom_ru
+            ]
+            if missing_ru_titles:
+                try:
+                    hi3_fandom_ru.update(
+                        fetch_fandom_langlinks_for_titles("honkaiimpact3.fandom.com", missing_ru_titles)
+                    )
+                except Exception as err:
+                    print(f"[Warning] HI3 direct langlinks lookup failed: {err}")
+
             for it in items:
                 if it.get("type") != "WEAPON":
                     continue
@@ -195,12 +167,35 @@ def sync_catalog():
                             aliases.append(ru_cand)
                         updated_ru_count += 1
 
+                if sync_icons and not it.get("icon_path") and en_name:
+                    _, icon_url = fetch_fandom_image_url(
+                        FANDOM_HOSTS[3],
+                        fandom_image_candidates(3, "WEAPON", en_name),
+                    )
+                    if icon_url:
+                        rel_path = f"avatars/3/weapons/{slugify(en_name)}.png"
+                        dest_path = os.path.join(ROOT_DIR, rel_path.replace("/", os.sep))
+                        try:
+                            download_and_format_avatar(
+                                icon_url,
+                                dest_path,
+                                referer=f"https://{FANDOM_HOSTS[3]}.fandom.com/",
+                            )
+                            it["icon_path"] = rel_path
+                            synced_icons_count += 1
+                        except Exception as err:
+                            print(f"[Warning] Failed to download HI3 icon for {en_name}: {err}")
+
     with open(CATALOG_PATH, "w", encoding="utf-8") as f:
         json.dump(catalog, f, ensure_ascii=False, indent=2)
         f.write("\n")
 
-    print(f"Weapons catalog sync complete: added={added_count}, updated_ru={updated_ru_count}")
+    _mirror_catalog(catalog)
+    print(f"Weapons catalog sync complete: added={added_count}, updated_ru={updated_ru_count}, synced_icons={synced_icons_count}")
 
 
 if __name__ == "__main__":
-    sync_catalog()
+    parser = argparse.ArgumentParser(description="Sync weapons localization and icons into game_catalog.json")
+    parser.add_argument("--skip-icons", action="store_true", help="Skip downloading missing weapon icons")
+    args = parser.parse_args()
+    sync_catalog(sync_icons=not args.skip_icons)

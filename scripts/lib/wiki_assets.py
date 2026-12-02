@@ -1,0 +1,394 @@
+import json
+import os
+import re
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Any, Dict, List, Optional, Tuple
+from PIL import Image
+
+HOYOWIKI_LIST_URL = "https://sg-wiki-api-static.hoyolab.com/hoyowiki/wapi/get_entry_page_list"
+HOYOWIKI_ENTRY_URL = "https://sg-wiki-api-static.hoyolab.com/hoyowiki/wapi/entry_page"
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) GachaPointDataHub/3.0"
+
+HOYOWIKI_CONFIG = {
+    0: {"app": "genshin", "CHARACTER": 2, "WEAPON": 4},
+    1: {"app": "hsr", "CHARACTER": 104, "WEAPON": 107},
+    2: {"app": "zzz", "CHARACTER": 8, "WEAPON": 11},
+}
+
+FANDOM_HOSTS = {
+    0: "genshin-impact",
+    1: "honkai-star-rail",
+    2: "zenless-zone-zero",
+    3: "honkaiimpact3",
+}
+
+
+def slugify(text: str) -> str:
+    s = (text or "").strip().lower()
+    s = s.replace(":", " ").replace("-", " ").replace("'", "").replace('"', "")
+    return "_".join(s.split())
+
+
+def normalize_name(text: str) -> str:
+    s = (text or "").lower().replace("ё", "е")
+    s = re.sub(r"[«»\"'’()`.,:;!?★•·\-–—]", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def urlopen_with_retry(
+    request: urllib.request.Request,
+    timeout: int = 20,
+    max_attempts: int = 3,
+    base_delay: float = 1.0,
+) -> bytes:
+    last_error: Optional[Exception] = None
+    for attempt in range(max_attempts):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return response.read()
+        except urllib.error.HTTPError as err:
+            last_error = err
+            if err.code != 429 and err.code < 500:
+                raise
+        except Exception as err:
+            last_error = err
+        if attempt < max_attempts - 1:
+            time.sleep(base_delay * (2 ** attempt))
+    raise last_error or RuntimeError("HTTP request failed after retries")
+
+
+def fetch_json_with_retry(
+    url: str,
+    headers: Optional[Dict[str, str]] = None,
+    data: Optional[bytes] = None,
+    timeout: int = 20,
+) -> Dict[str, Any]:
+    req_headers = {"User-Agent": USER_AGENT}
+    if headers:
+        req_headers.update(headers)
+    req = urllib.request.Request(
+        url,
+        data=data,
+        headers=req_headers,
+        method="POST" if data is not None else "GET",
+    )
+    raw = urlopen_with_retry(req, timeout=timeout)
+    return json.loads(raw.decode("utf-8"))
+
+
+def _hoyowiki_headers(app: str, lang: str, is_json: bool = False) -> Dict[str, str]:
+    headers = {
+        "x-rpc-language": lang,
+        "x-rpc-wiki_app": app,
+        "Referer": "https://wiki.hoyolab.com/",
+        "Origin": "https://wiki.hoyolab.com",
+    }
+    if is_json:
+        headers["Content-Type"] = "application/json"
+    return headers
+
+
+def fetch_hoyowiki_menu(app: str, menu_id: int, lang: str = "en-us") -> Dict[str, Dict[str, Any]]:
+    items: Dict[str, Dict[str, Any]] = {}
+    page = 1
+    while True:
+        payload = json.dumps({"menu_id": menu_id, "page_num": page, "page_size": 50}).encode("utf-8")
+        res = fetch_json_with_retry(
+            HOYOWIKI_LIST_URL,
+            headers=_hoyowiki_headers(app, lang, is_json=True),
+            data=payload,
+        )
+        data = res.get("data") or {}
+        lst = data.get("list") or []
+        if not lst:
+            break
+        for it in lst:
+            pid = str(it.get("entry_page_id") or "")
+            if pid:
+                items[pid] = it
+        total = int(data.get("total") or 0)
+        if page * 50 >= total:
+            break
+        page += 1
+    return items
+
+
+def fetch_hoyowiki_entry_name(app: str, entry_page_id: str, lang: str = "ru-ru") -> str:
+    url = f"{HOYOWIKI_ENTRY_URL}?entry_page_id={urllib.parse.quote(str(entry_page_id))}"
+    res = fetch_json_with_retry(url, headers=_hoyowiki_headers(app, lang))
+    page = (res.get("data") or {}).get("page") or {}
+    return str(page.get("name") or "").strip()
+
+
+def _extract_hoyowiki_rarity(entry: Dict[str, Any], game_type: int) -> Optional[str]:
+    fv = entry.get("filter_values") or {}
+    for k, v in fv.items():
+        if "rarity" in k.lower():
+            for val in (v.get("values") or []):
+                s = str(val).strip()
+                if game_type in (0, 1):
+                    if "5" in s:
+                        return "5★"
+                    if "4" in s:
+                        return "4★"
+                elif game_type == 2:
+                    if s.upper() == "S":
+                        return "S"
+                    if s.upper() == "A":
+                        return "A"
+    return None
+
+
+def fetch_hoyowiki_catalog_entries(
+    game_type: int,
+    item_type: str = "WEAPON",
+    resolve_missing_ru: bool = True,
+) -> List[Dict[str, Any]]:
+    cfg = HOYOWIKI_CONFIG.get(game_type)
+    if not cfg or item_type not in cfg:
+        return []
+    app = cfg["app"]
+    menu_id = cfg[item_type]
+    en_map = fetch_hoyowiki_menu(app, menu_id, "en-us")
+    ru_map = fetch_hoyowiki_menu(app, menu_id, "ru-ru")
+    results: List[Dict[str, Any]] = []
+    for pid, en_it in en_map.items():
+        en_name = str(en_it.get("name") or "").strip()
+        if not en_name:
+            continue
+        rarity = _extract_hoyowiki_rarity(en_it, game_type)
+        ru_name = str((ru_map.get(pid) or {}).get("name") or "").strip()
+        if (not ru_name or ru_name == en_name) and resolve_missing_ru:
+            try:
+                direct_ru = fetch_hoyowiki_entry_name(app, pid, "ru-ru")
+                if direct_ru:
+                    ru_name = direct_ru
+            except Exception:
+                pass
+        if not ru_name:
+            ru_name = en_name
+        results.append({
+            "entry_page_id": pid,
+            "name_en": en_name,
+            "name_ru": ru_name,
+            "rarity": rarity,
+            "icon_url": str(en_it.get("icon_url") or "").strip(),
+        })
+    return results
+
+
+def fandom_image_candidates(game_type: int, item_type: str, name_en: str) -> List[str]:
+    clean = (name_en or "").strip()
+    if not clean:
+        return []
+    if game_type == 0:
+        if item_type == "CHARACTER":
+            return [f"File:{clean} Icon.png", f"File:Character {clean} Icon.png"]
+        if item_type == "WEAPON":
+            return [f"File:Weapon {clean}.png", f"File:Weapon {clean} 2nd.png"]
+    elif game_type == 1:
+        if item_type == "CHARACTER":
+            return [f"File:Character {clean} Icon.png", f"File:{clean} Icon.png"]
+        if item_type == "WEAPON":
+            return [f"File:Light Cone {clean}.png", f"File:{clean}.png"]
+    elif game_type == 2:
+        if item_type == "CHARACTER":
+            return [f"File:Agent {clean} Icon.png", f"File:{clean} Icon.png"]
+        if item_type == "BANGBOO":
+            return [f"File:Bangboo {clean} Icon.png", f"File:{clean} Icon.png"]
+        if item_type == "WEAPON":
+            return [f"File:W-Engine {clean} Icon.png", f"File:W-Engine {clean}.png", f"File:{clean} Icon.png"]
+    elif game_type == 3:
+        if item_type == "CHARACTER":
+            return [f"File:{clean} (Icon).png", f"File:{clean} (Bust).png", f"File:{clean}.png"]
+        if item_type in ("BANGBOO", "ELF", "ASTRAL_OP"):
+            return [f"File:{clean} (Icon).png", f"File:{clean}.png"]
+        if item_type == "WEAPON":
+            variants = list(dict.fromkeys([clean, clean.replace(":", " -"), clean.replace(":", "")]))
+            candidates: List[str] = []
+            for base in variants:
+                for suffix in ("(6) (Icon)", "(5) (Icon)", "(4) (Icon)", "(3) (Icon)", "(Icon)", "(6)", "(5)", "(4)"):
+                    candidates.append(f"File:{base} {suffix}.png")
+                candidates.append(f"File:{base}.png")
+            return candidates
+    return [f"File:{clean}.png"]
+
+
+def fetch_fandom_image_url(wiki: str, candidate_titles: List[str]) -> Tuple[Optional[str], Optional[str]]:
+    if not candidate_titles:
+        return None, None
+    api_url = f"https://{wiki}.fandom.com/api.php"
+    by_norm_title: Dict[str, Tuple[str, str]] = {}
+    for idx in range(0, len(candidate_titles), 40):
+        chunk = candidate_titles[idx:idx + 40]
+        query = urllib.parse.urlencode({
+            "action": "query",
+            "prop": "imageinfo",
+            "iiprop": "url",
+            "titles": "|".join(chunk),
+            "format": "json",
+        })
+        res = fetch_json_with_retry(f"{api_url}?{query}")
+        pages = (res.get("query") or {}).get("pages") or {}
+        for page in pages.values():
+            title = page.get("title")
+            ii = page.get("imageinfo")
+            if title and ii and "url" in ii[0]:
+                by_norm_title[title.lower()] = (title, ii[0]["url"])
+        for cand in chunk:
+            hit = by_norm_title.get(cand.lower())
+            if hit:
+                return hit
+    return None, None
+
+
+def fetch_fandom_langlinks(host: str, category: str) -> Dict[str, str]:
+    mapping: Dict[str, str] = {}
+    gcmcontinue = None
+    while True:
+        params: Dict[str, str] = {
+            "action": "query",
+            "generator": "categorymembers",
+            "gcmtitle": category,
+            "gcmnamespace": "0",
+            "gcmlimit": "50",
+            "prop": "langlinks",
+            "lllang": "ru",
+            "lllimit": "max",
+            "format": "json",
+        }
+        if gcmcontinue:
+            params["gcmcontinue"] = gcmcontinue
+        res = fetch_json_with_retry(f"https://{host}/api.php?{urllib.parse.urlencode(params)}")
+        pages = (res.get("query") or {}).get("pages") or {}
+        for p in pages.values():
+            title = str(p.get("title") or "").strip()
+            ll = p.get("langlinks") or []
+            if title and ll:
+                ru_title = str(ll[0].get("*") or "").strip()
+                if ru_title and ru_title != title and re.search(r"[А-Яа-яЁё]", ru_title):
+                    mapping[title.lower()] = ru_title
+        cont = (res.get("continue") or {}).get("gcmcontinue")
+        if not cont:
+            break
+        gcmcontinue = cont
+    return mapping
+
+
+def fetch_fandom_langlinks_for_titles(host: str, titles: List[str]) -> Dict[str, str]:
+    mapping: Dict[str, str] = {}
+    clean_titles = [t for t in titles if t]
+    for idx in range(0, len(clean_titles), 40):
+        chunk = clean_titles[idx:idx + 40]
+        params = urllib.parse.urlencode({
+            "action": "query",
+            "titles": "|".join(chunk),
+            "prop": "langlinks",
+            "lllang": "ru",
+            "lllimit": "max",
+            "redirects": "1",
+            "format": "json",
+        })
+        res = fetch_json_with_retry(f"https://{host}/api.php?{params}")
+        query = res.get("query") or {}
+        norms = {n["to"]: n["from"] for n in query.get("normalized", []) if "to" in n and "from" in n}
+        redirs = {r["to"]: r["from"] for r in query.get("redirects", []) if "to" in r and "from" in r}
+        for page in (query.get("pages") or {}).values():
+            title = str(page.get("title") or "")
+            orig = redirs.get(title, norms.get(title, title))
+            ll = page.get("langlinks") or []
+            if orig and ll:
+                ru_title = str(ll[0].get("*") or "").strip()
+                if ru_title and ru_title != orig and re.search(r"[А-Яа-яЁё]", ru_title):
+                    mapping[orig.lower()] = ru_title
+    return mapping
+
+
+def resolve_entity_metadata(
+    game_type: int,
+    item_type: str,
+    name_en: str,
+    fallback_icon_url: Optional[str] = None,
+) -> Dict[str, Optional[str]]:
+    resolved_ru: Optional[str] = None
+    icon_url: Optional[str] = None
+    source: Optional[str] = None
+    target_norm = normalize_name(name_en)
+
+    if game_type in HOYOWIKI_CONFIG and item_type in HOYOWIKI_CONFIG[game_type]:
+        try:
+            cfg = HOYOWIKI_CONFIG[game_type]
+            app = cfg["app"]
+            en_map = fetch_hoyowiki_menu(app, cfg[item_type], "en-us")
+            ru_map = fetch_hoyowiki_menu(app, cfg[item_type], "ru-ru")
+            for pid, entry in en_map.items():
+                if normalize_name(str(entry.get("name") or "")) == target_norm:
+                    icon_url = str(entry.get("icon_url") or "").strip() or None
+                    ru_entry = ru_map.get(pid) or {}
+                    ru_cand = str(ru_entry.get("name") or "").strip()
+                    if not ru_cand or ru_cand == name_en:
+                        try:
+                            ru_cand = fetch_hoyowiki_entry_name(app, pid, "ru-ru")
+                        except Exception:
+                            pass
+                    if ru_cand and ru_cand != name_en:
+                        resolved_ru = ru_cand
+                    if icon_url or resolved_ru:
+                        source = "hoyowiki"
+                    break
+        except Exception as err:
+            print(f"[Warning] HoYoWiki lookup failed for '{name_en}' (game {game_type}): {err}")
+
+    wiki_host = FANDOM_HOSTS.get(game_type)
+    if wiki_host and (not icon_url or not resolved_ru):
+        try:
+            if not icon_url:
+                candidates = fandom_image_candidates(game_type, item_type, name_en)
+                _, fandom_url = fetch_fandom_image_url(wiki_host, candidates)
+                if fandom_url:
+                    icon_url = fandom_url
+                    source = source or "fandom"
+            if not resolved_ru:
+                lang_map = fetch_fandom_langlinks_for_titles(f"{wiki_host}.fandom.com", [name_en])
+                ru_cand = lang_map.get(name_en.lower())
+                if ru_cand:
+                    resolved_ru = ru_cand
+                    source = source or "fandom"
+        except Exception as err:
+            print(f"[Warning] Fandom fallback failed for '{name_en}' (game {game_type}): {err}")
+
+    if not icon_url and fallback_icon_url:
+        icon_url = fallback_icon_url
+        source = source or "custom"
+
+    return {"name_ru": resolved_ru, "icon_url": icon_url, "source": source}
+
+
+def download_and_format_avatar(
+    url: str,
+    dest_path: str,
+    target_size: Tuple[int, int] = (256, 256),
+    referer: Optional[str] = None,
+) -> int:
+    os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+    temp_file = dest_path + ".tmp"
+    headers = {"User-Agent": USER_AGENT}
+    if referer:
+        headers["Referer"] = referer
+    request = urllib.request.Request(url, headers=headers)
+    data = urlopen_with_retry(request, timeout=30)
+    with open(temp_file, "wb") as file:
+        file.write(data)
+    try:
+        with Image.open(temp_file) as opened:
+            im = opened.convert("RGBA")
+            if im.size != target_size:
+                im = im.resize(target_size, Image.Resampling.LANCZOS)
+            im.save(dest_path, format="PNG", optimize=True)
+    finally:
+        if os.path.exists(temp_file):
+            os.remove(temp_file)
+    return os.path.getsize(dest_path)

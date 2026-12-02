@@ -6,21 +6,14 @@ import unittest
 from datetime import datetime, timezone
 from unittest import mock
 
+from scripts.lib import wiki_assets
+from scripts.lib.permanent_codes import get_permanent_allowlist, load_permanent_codes
 from scripts.sync import sync_promocodes
 from scripts.tools import lint_data
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPLACEMENT_RE = re.compile(r"\?{2,}|\ufffd")
-PERMANENT_ALLOWLIST = {
-    (0, "GENSHINGIFT"),
-    (1, "STARRAILGIFT"),
-    (2, "ZENLESSGIFT"),
-    (3, "HONKAIGIFT"),
-    (1, "CREATIONNYMPH"),
-    (1, "FAREWELL"),
-    (1, "IFYOUAREREADINGTHIS"),
-    (1, "OMEGA"),
-}
+PERMANENT_ALLOWLIST = get_permanent_allowlist(BASE_DIR)
 
 
 def load(name):
@@ -248,6 +241,79 @@ class Stage1ValidationTests(unittest.TestCase):
             self.assertTrue(any("missing 'icon_path'" in a for a in advisories))
             self.assertTrue(any("untranslated name_ru == name_en" in a for a in advisories))
             self.assertTrue(any("untranslated Latin text" in a for a in advisories))
+
+    def test_permanent_codes_loaded_from_single_config(self):
+        cfg_map, mandatory = load_permanent_codes(BASE_DIR)
+        self.assertEqual(set(sync_promocodes.PERMANENT_CODES.keys()), set(cfg_map.keys()))
+        self.assertEqual(sync_promocodes.MANDATORY_PERMANENT_CODES, mandatory)
+        self.assertEqual(PERMANENT_ALLOWLIST, set(cfg_map.keys()))
+        self.assertEqual(
+            mandatory,
+            {(0, "GENSHINGIFT"), (1, "STARRAILGIFT"), (2, "ZENLESSGIFT"), (3, "HONKAIGIFT")},
+        )
+
+    def test_unresolved_banner_entity_is_blocking_warning(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "banners_schedule.json"), "w", encoding="utf-8") as f:
+                json.dump({
+                    "schema_version": 1,
+                    "games": [{
+                        "game_type": 2,
+                        "banners": [{
+                            "id": "zzz_9_9_1",
+                            "type": "CHARACTER",
+                            "version": "9.9",
+                            "phase": 1,
+                            "start_date": "2027-02-01",
+                            "end_date": "2027-02-21",
+                            "status": "ANNOUNCED",
+                            "featured_five_stars_ru": ["Unknown"],
+                            "featured_five_stars_en": ["Unknown"],
+                            "featured_four_stars_ru": [],
+                            "featured_four_stars_en": [],
+                            "verification_status": "verified",
+                            "source_type": "official",
+                            "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/123",
+                            "source_id": "123",
+                            "verified_at": "2026-12-02T00:00:00Z",
+                        }],
+                    }],
+                }, f)
+
+            advisories = []
+            errors, warnings = lint_data.lint_banners(
+                tmp, {0: {}, 1: {}, 2: {}, 3: {}}, "banners_schedule.json", advisories=advisories
+            )
+            self.assertEqual(errors, [])
+            self.assertEqual(advisories, [])
+            self.assertTrue(any("not resolved in catalog" in w for w in warnings))
+
+    def test_wiki_assets_hoyowiki_primary_and_fandom_fallback(self):
+        with mock.patch.object(
+            wiki_assets,
+            "fetch_hoyowiki_menu",
+            side_effect=[
+                {"1229": {"entry_page_id": "1229", "name": "Robin", "icon_url": "https://hw.example/robin.png"}},
+                {},
+            ],
+        ), mock.patch.object(wiki_assets, "fetch_hoyowiki_entry_name", return_value="Зарянка"), \
+             mock.patch.object(wiki_assets, "fetch_fandom_image_url") as fandom_img_mock:
+            meta = wiki_assets.resolve_entity_metadata(2, "CHARACTER", "Robin")
+
+        self.assertEqual(meta["name_ru"], "Зарянка")
+        self.assertEqual(meta["icon_url"], "https://hw.example/robin.png")
+        self.assertEqual(meta["source"], "hoyowiki")
+        fandom_img_mock.assert_not_called()
+
+        with mock.patch.object(wiki_assets, "fetch_hoyowiki_menu", return_value={}), \
+             mock.patch.object(wiki_assets, "fetch_fandom_image_url", return_value=("File:A.png", "https://fandom.example/a.png")), \
+             mock.patch.object(wiki_assets, "fetch_fandom_langlinks_for_titles", return_value={}):
+            fallback_meta = wiki_assets.resolve_entity_metadata(3, "WEAPON", "Burn the Long Night: Luminare")
+
+        self.assertEqual(fallback_meta["icon_url"], "https://fandom.example/a.png")
+        self.assertEqual(fallback_meta["source"], "fandom")
+        cands = wiki_assets.fandom_image_candidates(3, "WEAPON", "Burn the Long Night: Luminare")
+        self.assertIn("File:Burn the Long Night - Luminare (5) (Icon).png", cands)
 
 
 if __name__ == "__main__":

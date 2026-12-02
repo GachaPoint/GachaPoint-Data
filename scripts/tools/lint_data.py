@@ -14,6 +14,12 @@ import urllib.parse
 from datetime import datetime, date, timezone
 from typing import Dict, List, Optional, Set, Tuple, Any
 
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
+from scripts.lib.permanent_codes import load_permanent_codes
+
 BANNER_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 CODE_RE = re.compile(r"^[A-Za-z0-9_-]{3,30}$")
 REPLACEMENT_RE = re.compile(r"\?{2,}|\ufffd")
@@ -22,16 +28,6 @@ TRUSTED_API_HOSTS = ("api.ennead.cc",)
 VERIFICATION_VALUES = {"verified", "legacy", "unverified"}
 EXPIRY_CONFIDENCE_VALUES = {"official", "estimated", "unknown"}
 SOURCE_TYPES = {"official", "trusted_api", "manual_in_game", "community"}
-PERMANENT_ALLOWLIST = {
-    (0, "GENSHINGIFT"),
-    (1, "STARRAILGIFT"),
-    (2, "ZENLESSGIFT"),
-    (3, "HONKAIGIFT"),
-    (1, "CREATIONNYMPH"),
-    (1, "FAREWELL"),
-    (1, "IFYOUAREREADINGTHIS"),
-    (1, "OMEGA"),
-}
 ALLOWED_RARITIES = {
     0: {"4★", "5★"},
     1: {"4★", "5★"},
@@ -349,19 +345,11 @@ def lint_banners(
 
             for char_name in fives_ru + fives_en:
                 if char_name and normalize_name(char_name) not in catalog_lookup[gt]:
-                    msg = f"{filename} Game {gt} banner '{b_id}': 5★ '{char_name}' not resolved in catalog"
-                    if advisories is not None:
-                        advisories.append(msg)
-                    else:
-                        warnings.append(msg)
+                    warnings.append(f"{filename} Game {gt} banner '{b_id}': 5★ '{char_name}' not resolved in catalog")
 
             for char_name in fours_ru + fours_en:
                 if char_name and normalize_name(char_name) not in catalog_lookup[gt]:
-                    msg = f"{filename} Game {gt} banner '{b_id}': 4★ '{char_name}' not resolved in catalog"
-                    if advisories is not None:
-                        advisories.append(msg)
-                    else:
-                        warnings.append(msg)
+                    warnings.append(f"{filename} Game {gt} banner '{b_id}': 4★ '{char_name}' not resolved in catalog")
 
         for i, a in enumerate(banners):
             a_start = a.get("start_date")
@@ -442,12 +430,8 @@ def lint_promocodes(base_dir: str, advisories: Optional[List[str]] = None) -> Tu
         return errors, warnings
 
     seen_codes = set()
-    mandatory_perms = {
-        (0, "GENSHINGIFT"),
-        (1, "STARRAILGIFT"),
-        (2, "ZENLESSGIFT"),
-        (3, "HONKAIGIFT")
-    }
+    permanent_map, mandatory_perms = load_permanent_codes(base_dir)
+    permanent_allowlist = set(permanent_map.keys())
 
     found_perms = set()
 
@@ -469,7 +453,7 @@ def lint_promocodes(base_dir: str, advisories: Optional[List[str]] = None) -> Tu
         expires_at = parse_iso(c.get("expires_at"))
 
         if status_upper == "PERMANENT":
-            if pair not in PERMANENT_ALLOWLIST:
+            if pair not in permanent_allowlist:
                 errors.append(f"promocodes.json code '{code_str}': unexpected PERMANENT status")
             if c.get("expires_at"):
                 errors.append(f"promocodes.json code '{code_str}': PERMANENT code must not have expires_at")

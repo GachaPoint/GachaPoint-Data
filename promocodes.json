@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-02T06:03:51Z",
+  "updated_at": "2026-12-02T07:39:35Z",
   "codes": [
     {
       "id": "ennead_0_qyjwqvri39be",
@@ -286,11 +286,8 @@
       ],
       "created_at": "2025-04-10T12:00:00Z",
       "expires_at": null,
-      "verification_status": "verified",
-      "expiry_confidence": "unknown",
-      "source_url": "https://honkai-star-rail.fandom.com/wiki/Redemption_Code",
-      "source_type": "community",
-      "verified_at": "2026-12-02T06:02:09Z"
+      "verification_status": "legacy",
+      "expiry_confidence": "official"
     },
     {
       "id": "hsr_ifyouarereadingthis",
@@ -306,11 +303,8 @@
       ],
       "created_at": "2025-01-16T12:00:00Z",
       "expires_at": null,
-      "verification_status": "verified",
-      "expiry_confidence": "unknown",
-      "source_url": "https://honkai-star-rail.fandom.com/wiki/Redemption_Code",
-      "source_type": "community",
-      "verified_at": "2026-12-02T06:02:09Z"
+      "verification_status": "legacy",
+      "expiry_confidence": "official"
     },
     {
       "id": "hsr_omega",

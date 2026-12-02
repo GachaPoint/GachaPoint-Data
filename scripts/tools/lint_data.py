@@ -555,6 +555,10 @@ def lint_quarantine(base_dir: str) -> Tuple[List[str], List[str]]:
                     errors.append(
                         f"quarantine_codes.json: code '{code}' is already published in promocodes.json"
                     )
+                if entry.get("verified_at"):
+                    errors.append(
+                        f"quarantine_codes.json: unverified code '{code}' must not have 'verified_at'"
+                    )
         except Exception as e:
             errors.append(f"Failed to load quarantine_codes.json: {e}")
 

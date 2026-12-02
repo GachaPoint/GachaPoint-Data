@@ -335,11 +335,34 @@ def import_scraped_codes(data: dict, scraped_codes: List[Dict[str, Any]]) -> Tup
         if not validate_code(code_str):
             continue
 
-        item.setdefault("verification_status", "unverified")
+        raw_source_type = item.get("source_type")
+        source_type = (raw_source_type or "community").strip()
+        if raw_source_type == "community":
+            item["verification_status"] = "unverified"
+            item.pop("verified_at", None)
+        elif raw_source_type is None and item.get("verification_status") != "verified":
+            item["source_type"] = "community"
+            item["verification_status"] = "unverified"
+            item.pop("verified_at", None)
+        else:
+            item.setdefault("verification_status", "unverified")
+
         key = (g_type, code_str)
         if key in existing_map:
             existing_item = existing_map[key]
-            if existing_item.get("source_type") == "manual_in_game":
+            if (
+                key in PERMANENT_CODES
+                or existing_item.get("status") == "PERMANENT"
+                or existing_item.get("source_type") == "manual_in_game"
+                or raw_source_type == "community"
+            ):
+                if (
+                    key not in PERMANENT_CODES
+                    and existing_item.get("status") != "PERMANENT"
+                    and item.get("source_url")
+                    and not existing_item.get("source_url")
+                ):
+                    existing_item["source_url"] = item["source_url"]
                 continue
             if item.get("verification_status") == "verified":
                 for field in (
@@ -358,6 +381,31 @@ def import_scraped_codes(data: dict, scraped_codes: List[Dict[str, Any]]) -> Tup
                 existing_item["source_url"] = item["source_url"]
             continue
 
+        if key in PERMANENT_CODES:
+            perm_meta = PERMANENT_CODES.get(key, {})
+            perm_item = dict(item)
+            perm_item["status"] = "PERMANENT"
+            perm_item["is_stream"] = False
+            perm_item["is_active"] = True
+            perm_item["expires_at"] = None
+            if not perm_item.get("rewards_description_ru") and "rewards_description_ru" in perm_meta:
+                perm_item["rewards_description_ru"] = perm_meta["rewards_description_ru"]
+            if not perm_item.get("rewards_description_en") and "rewards_description_en" in perm_meta:
+                perm_item["rewards_description_en"] = perm_meta["rewards_description_en"]
+            if not perm_item.get("reward_types") and "reward_types" in perm_meta:
+                perm_item["reward_types"] = list(perm_meta["reward_types"])
+            if source_type == "community":
+                perm_item.pop("source_type", None)
+                perm_item.pop("verified_at", None)
+                if "fandom.com" in (perm_item.get("source_url") or ""):
+                    perm_item.pop("source_url", None)
+                perm_item["verification_status"] = "legacy"
+                perm_item["expiry_confidence"] = "official"
+            data.setdefault("codes", []).append(perm_item)
+            existing_map[key] = perm_item
+            newly_added.append(perm_item)
+            continue
+
         if item.get("status") == "EXPIRED":
             continue
 
@@ -372,16 +420,13 @@ def import_scraped_codes(data: dict, scraped_codes: List[Dict[str, Any]]) -> Tup
             item["rewards_description_ru"] = "Внутриигровые награды"
             item["rewards_description_en"] = "In-game rewards"
             item["verification_status"] = "unverified"
+            item.pop("verified_at", None)
 
-        if not is_placeholder_reward(desc_ru) and not is_placeholder_reward(desc_en) and has_number:
-            if item.get("source_url") or item.get("source_type"):
-                item["verification_status"] = "verified"
-                if not item.get("source_type"):
-                    item["source_type"] = "community"
-                if not item.get("verified_at"):
-                    item["verified_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-        if item.get("verification_status") != "verified":
+        is_trusted_source = source_type in ("official", "trusted_api", "manual_in_game")
+        if not is_trusted_source or item.get("verification_status") != "verified":
+            item["source_type"] = source_type
+            item["verification_status"] = "unverified"
+            item.pop("verified_at", None)
             item["quarantine_reason"] = "unverified_source"
             pending.append(item)
             continue
@@ -404,14 +449,19 @@ def merge_quarantine(
     merged = {}
     for item in list(existing or []):
         key = (int(item.get("game_type", 0)), (item.get("code") or "").strip().upper())
-        if key[1]:
-            merged[key] = dict(item)
+        if key[1] and key not in PERMANENT_CODES:
+            clean = dict(item)
+            clean["verification_status"] = "unverified"
+            clean.pop("verified_at", None)
+            merged[key] = clean
     for item in list(incoming or []):
         key = (int(item.get("game_type", 0)), (item.get("code") or "").strip().upper())
-        if not key[1]:
+        if not key[1] or key in PERMANENT_CODES:
             continue
         prev = merged.get(key)
         updated = dict(item)
+        updated["verification_status"] = "unverified"
+        updated.pop("verified_at", None)
         if prev:
             if prev.get("last_notified_at") and not updated.get("last_notified_at"):
                 updated["last_notified_at"] = prev["last_notified_at"]
@@ -539,6 +589,8 @@ def apply_official_verification(
             continue
 
         existing_pub = published.get(key)
+        if key in PERMANENT_CODES or (existing_pub and existing_pub.get("status") == "PERMANENT"):
+            continue
         if existing_pub and existing_pub.get("verification_status") == "verified":
             continue
 
@@ -552,6 +604,7 @@ def apply_official_verification(
                 "is_stream": False,
             }
         item["verification_status"] = "unverified"
+        item.pop("verified_at", None)
         item["quarantine_reason"] = (
             "official_source_ambiguous"
             if status == "ambiguous"
@@ -595,6 +648,17 @@ def moderate_promocodes(data: dict, active_scraped_keys: Optional[set] = None) -
             item["is_stream"] = False
             item["is_active"] = True
             item["expires_at"] = None
+            if item.get("source_type") == "community":
+                item.pop("source_type", None)
+                item.pop("verified_at", None)
+                if "fandom.com" in (item.get("source_url") or ""):
+                    item.pop("source_url", None)
+                item["verification_status"] = "legacy"
+                item["expiry_confidence"] = "official"
+            elif not item.get("verification_status"):
+                item["verification_status"] = "legacy"
+                if not item.get("expiry_confidence"):
+                    item["expiry_confidence"] = "official"
             if not item.get("rewards_description_ru") and "rewards_description_ru" in perm_meta:
                 item["rewards_description_ru"] = perm_meta["rewards_description_ru"]
             if not item.get("rewards_description_en") and "rewards_description_en" in perm_meta:
@@ -895,13 +959,17 @@ def quarantine_unverified_codes(data: dict) -> List[Dict[str, Any]]:
     kept = []
     pending = []
     for code in data.get("codes", []):
+        key = (int(code.get("game_type", 0)), (code.get("code") or "").strip().upper())
         status = (code.get("status") or "").upper()
+        if status == "PERMANENT" or key in PERMANENT_CODES:
+            kept.append(code)
+            continue
         verified = code.get("verification_status") == "verified"
         if status in ("ACTIVE", "STREAM", "NEW") and not verified:
-            pending.append({
-                **code,
-                "quarantine_reason": "official_source_required",
-            })
+            entry = {k: v for k, v in code.items() if k != "verified_at"}
+            entry["verification_status"] = "unverified"
+            entry["quarantine_reason"] = "official_source_required"
+            pending.append(entry)
             continue
         kept.append(code)
     data["codes"] = kept
@@ -998,8 +1066,11 @@ def save_quarantined_codes(
     merged = {}
     for item in pending:
         key = (int(item.get("game_type", 0)), (item.get("code") or "").strip().upper())
-        if key[1]:
-            merged[key] = item
+        if key[1] and key not in PERMANENT_CODES:
+            clean = dict(item)
+            clean["verification_status"] = "unverified"
+            clean.pop("verified_at", None)
+            merged[key] = clean
     for key in published_keys or set():
         merged.pop(key, None)
     payload = {

@@ -24,7 +24,7 @@ Then apply the checks:
 ```bash
 python -m scripts.tools.apply_code_checks
 python -m scripts.tools.apply_code_checks --list-pending
-python -m scripts.tools.apply_code_checks --set 3 LBWY2YI5V4 ok
+python -m scripts.tools.apply_code_checks --set 1 4TKSX77Y58QK ok
 python -m scripts.sync.sync_promocodes --no-scrape --no-verify
 ```
 
@@ -34,7 +34,7 @@ The `Verify Promo Code` workflow performs the same steps from GitHub Actions.
 
 | Game | Code | Rewards | Community date | Reason |
 | :--- | :--- | :--- | :---: | :--- |
-| Honkai Impact 3rd | `LBWY2YI5V4` | 30 Crystals | 2026-10-22 | No official source found |
+| Honkai: Star Rail | `4TKSX77Y58QK` | In-game rewards | 2026-11-20 | No official source found |
 
 ## After checking
 

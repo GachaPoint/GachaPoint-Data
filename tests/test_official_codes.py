@@ -5,7 +5,13 @@ from scripts.parsers.official_codes_parser import (
     discover_official_codes,
     verify_code,
 )
-from scripts.sync.sync_promocodes import apply_official_verification
+from scripts.sync.sync_promocodes import (
+    apply_official_verification,
+    import_scraped_codes,
+    merge_quarantine,
+    moderate_promocodes,
+    quarantine_unverified_codes,
+)
 
 
 def source(game_type, text, url="https://www.hoyolab.com/article/1", source_id="1"):
@@ -132,6 +138,103 @@ class FandomSourceTests(unittest.TestCase):
             items[0]["source_url"],
             "https://genshin.hoyoverse.com/en/news/detail/1",
         )
+        self.assertEqual(items[0]["source_type"], "community")
+        self.assertEqual(items[0]["verification_status"], "unverified")
+        self.assertIsNone(items[0]["verified_at"])
+
+    def test_import_scraped_codes_quarantines_community_even_if_marked_verified(self):
+        data = {"schema_version": 1, "codes": []}
+        scraped = [{
+            "id": "scraped_0_fandomnew1",
+            "game_type": 0,
+            "code": "FANDOMNEW1",
+            "rewards_description_ru": "60 Камней Истока",
+            "rewards_description_en": "60 Primogems",
+            "reward_types": ["PRIMOGEM"],
+            "status": "ACTIVE",
+            "expires_at": None,
+            "created_at": "2026-12-02T00:00:00Z",
+            "source_url": "https://genshin-impact.fandom.com/wiki/Promotional_Code",
+            "source_type": "community",
+            "verification_status": "verified",
+            "verified_at": "2026-12-02T00:00:00Z",
+            "is_stream": False,
+            "is_active": True,
+        }]
+        added, pending = import_scraped_codes(data, scraped)
+        self.assertEqual(added, [])
+        self.assertEqual(data["codes"], [])
+        self.assertEqual(len(pending), 1)
+        self.assertEqual(pending[0]["code"], "FANDOMNEW1")
+        self.assertEqual(pending[0]["verification_status"], "unverified")
+        self.assertNotIn("verified_at", pending[0])
+
+    def test_permanent_codes_protected_from_community_overwrite_and_quarantine(self):
+        data = {
+            "schema_version": 1,
+            "codes": [{
+                "id": "hsr_farewell",
+                "game_type": 1,
+                "code": "FAREWELL",
+                "status": "PERMANENT",
+                "is_stream": False,
+                "is_active": True,
+                "rewards_description_ru": "60 Звёздного нефрита",
+                "rewards_description_en": "60 Stellar Jade",
+                "reward_types": ["JADE"],
+                "created_at": "2025-04-10T12:00:00Z",
+                "expires_at": None,
+                "verification_status": "verified",
+                "expiry_confidence": "unknown",
+                "source_url": "https://honkai-star-rail.fandom.com/wiki/Redemption_Code",
+                "source_type": "community",
+                "verified_at": "2026-12-02T06:02:09Z",
+            }],
+        }
+        import_scraped_codes(data, [{
+            "id": "scraped_1_farewell",
+            "game_type": 1,
+            "code": "FAREWELL",
+            "rewards_description_ru": "60 Звёздного нефрита",
+            "rewards_description_en": "60 Stellar Jade",
+            "status": "ACTIVE",
+            "source_url": "https://honkai-star-rail.fandom.com/wiki/Redemption_Code",
+            "source_type": "community",
+            "verification_status": "verified",
+        }])
+        moderated = moderate_promocodes(data)
+        entry = moderated["codes"][0]
+        self.assertEqual(entry["status"], "PERMANENT")
+        self.assertTrue(entry["is_active"])
+        self.assertEqual(entry["verification_status"], "legacy")
+        self.assertEqual(entry["expiry_confidence"], "official")
+        self.assertNotIn("source_type", entry)
+        self.assertNotIn("verified_at", entry)
+        self.assertNotIn("source_url", entry)
+
+        quarantined, _, _ = apply_official_verification(
+            moderated,
+            [],
+            [{"game_type": 1, "code": "FAREWELL", "status": "not_found"}],
+            "2026-12-02T10:00:00Z",
+        )
+        self.assertEqual(quarantined, [])
+        self.assertEqual(quarantine_unverified_codes(moderated), [])
+        self.assertEqual(len(moderated["codes"]), 1)
+
+    def test_merge_quarantine_strips_verified_at(self):
+        merged = merge_quarantine(
+            [{
+                "game_type": 1,
+                "code": "4TKSX77Y58QK",
+                "verification_status": "unverified",
+                "verified_at": "2026-12-02T06:02:11Z",
+            }],
+            [],
+        )
+        self.assertEqual(len(merged), 1)
+        self.assertEqual(merged[0]["verification_status"], "unverified")
+        self.assertNotIn("verified_at", merged[0])
 
 
 if __name__ == "__main__":

@@ -416,10 +416,9 @@ def parse_section_rows(text: str, game_type: int, is_section_expired: bool, seen
         status = "EXPIRED" if is_expired else ("STREAM" if is_stream else "ACTIVE")
         is_active = not is_expired
 
-        has_verified_rewards = bool(desc_ru and any(ch.isdigit() for ch in desc_ru))
         page_url = f"https://{config['wiki']}.fandom.com/wiki/{config['page']}"
         source_url = extract_source_url(row) or page_url
-        verification_status = "verified" if has_verified_rewards else "unverified"
+        verification_status = "unverified"
 
         results.append({
             "id": f"scraped_{game_type}_{found_code.lower()}",
@@ -435,7 +434,7 @@ def parse_section_rows(text: str, game_type: int, is_section_expired: bool, seen
             "source_url": source_url,
             "source_type": "community",
             "verification_status": verification_status,
-            "verified_at": now_iso if verification_status == "verified" else None,
+            "verified_at": None,
             "is_stream": is_stream,
             "is_active": is_active
         })

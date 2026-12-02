@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T05:56:41Z",
+  "updated_at": "2026-12-02T06:04:00Z",
   "games": [
     {
       "game_type": 0,
@@ -5773,7 +5773,7 @@
           "phase": 2,
           "start_date": "2026-12-02",
           "end_date": "2026-12-22",
-          "status": "ANNOUNCED",
+          "status": "CURRENT",
           "featured_five_stars_ru": [
             "Ахерон",
             "Пожиратель Луны",
@@ -5810,7 +5810,7 @@
         {
           "version": "3.4",
           "title": "",
-          "start_date": "2026-11-30",
+          "start_date": "2026-12-02",
           "end_date": "2027-01-12"
         },
         {
@@ -7024,7 +7024,7 @@
           "phase": 2,
           "start_date": "2026-11-11",
           "end_date": "2026-12-01",
-          "status": "CURRENT",
+          "status": "EXPIRED",
           "featured_five_stars_ru": [
             "Севериан Лоуэлл",
             "Норма Холлоуэлл"
@@ -7052,7 +7052,7 @@
           "type": "CHARACTER",
           "version": "3.4",
           "phase": 1,
-          "start_date": "2026-11-30",
+          "start_date": "2026-12-02",
           "end_date": "2027-01-12",
           "status": "CURRENT",
           "featured_five_stars_ru": [
@@ -7073,7 +7073,7 @@
           "source_id": "167503",
           "source_type": "official",
           "verification_status": "verified",
-          "verified_at": "2026-11-30T14:01:04Z"
+          "verified_at": "2026-12-02T06:00:11Z"
         }
       ]
     },

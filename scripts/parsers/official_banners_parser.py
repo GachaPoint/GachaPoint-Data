@@ -849,7 +849,10 @@ def parse_zzz_data(
             if not existing_patch:
                 patches[version] = {"start_date": start_date, "end_date": end_date}
             else:
-                existing_patch["start_date"] = min(existing_patch["start_date"], start_date)
+                if phase == 1:
+                    existing_patch["start_date"] = start_date
+                else:
+                    existing_patch["start_date"] = min(existing_patch["start_date"], start_date)
                 existing_patch["end_date"] = max(existing_patch["end_date"], end_date)
 
         five_wengines: List[str] = []

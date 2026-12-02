@@ -5816,7 +5816,7 @@
           "phase": 2,
           "start_date": "2026-12-02",
           "end_date": "2026-12-22",
-          "status": "ANNOUNCED",
+          "status": "CURRENT",
           "featured_five_stars_ru": [
             "Когда раздаётся первое «аха»",
             "Вдоль уходящего берега",
@@ -6799,7 +6799,7 @@
           "phase": 2,
           "start_date": "2026-11-11",
           "end_date": "2026-12-01",
-          "status": "CURRENT",
+          "status": "EXPIRED",
           "featured_five_stars_ru": [
             "Карательный захват",
             "Старший ассистент"
@@ -7138,5 +7138,5 @@
       ]
     }
   ],
-  "updated_at": "2026-12-01T14:13:55Z"
+  "updated_at": "2026-12-02T06:00:20Z"
 }

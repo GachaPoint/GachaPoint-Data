@@ -990,10 +990,18 @@ def merge_official_patches(data: dict, patches: Dict[int, Dict[str, Dict[str, st
         for version, dates in version_map.items():
             patch = existing.get(version)
             if patch is None:
-                patch = {"version": version, "title": "", **dates}
+                patch = {
+                    "version": version,
+                    "title": dates.get("title", ""),
+                    "start_date": dates.get("start_date", ""),
+                    "end_date": dates.get("end_date", ""),
+                }
                 game["patches"].append(patch)
                 changed = True
             else:
+                if dates.get("title") and not patch.get("title"):
+                    patch["title"] = dates["title"]
+                    changed = True
                 for key in ("start_date", "end_date"):
                     value = dates.get(key)
                     if value and patch.get(key) != value:
@@ -1308,7 +1316,14 @@ def main():
                 try:
                     catalog_lookup = load_catalog_lookup(catalog_file)
                     ennead_banners = parse_ennead_banners(catalog_lookup, catalog_path=catalog_file)
-                    banners_list.extend(ennead_banners)
+                    banners_list.extend(
+                        b for b in ennead_banners
+                        if (b.get("type") or "").upper() != "WEAPON"
+                    )
+                    weapon_banners_list.extend(
+                        b for b in ennead_banners
+                        if (b.get("type") or "").upper() == "WEAPON"
+                    )
                     if ennead_parser is not None and hasattr(ennead_parser, "LAST_BANNER_ERRORS"):
                         ennead_banner_errors = dict(ennead_parser.LAST_BANNER_ERRORS)
                     if len(ennead_banner_errors) >= 3:

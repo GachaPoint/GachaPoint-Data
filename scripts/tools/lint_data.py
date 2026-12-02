@@ -349,11 +349,19 @@ def lint_banners(
 
             for char_name in fives_ru + fives_en:
                 if char_name and normalize_name(char_name) not in catalog_lookup[gt]:
-                    warnings.append(f"Game {gt} banner '{b_id}': 5★ '{char_name}' not resolved in catalog")
+                    msg = f"{filename} Game {gt} banner '{b_id}': 5★ '{char_name}' not resolved in catalog"
+                    if advisories is not None:
+                        advisories.append(msg)
+                    else:
+                        warnings.append(msg)
 
             for char_name in fours_ru + fours_en:
                 if char_name and normalize_name(char_name) not in catalog_lookup[gt]:
-                    warnings.append(f"Game {gt} banner '{b_id}': 4★ '{char_name}' not resolved in catalog")
+                    msg = f"{filename} Game {gt} banner '{b_id}': 4★ '{char_name}' not resolved in catalog"
+                    if advisories is not None:
+                        advisories.append(msg)
+                    else:
+                        warnings.append(msg)
 
         for i, a in enumerate(banners):
             a_start = a.get("start_date")
@@ -384,7 +392,13 @@ def lint_banners(
 
                 if da_start < db_end and db_start < da_end:
                     msg = f"{filename} Game {gt}: banners '{a.get('id')}' and '{b.get('id')}' overlap without a special type"
-                    if is_weapon_dataset and advisories is not None:
+                    same_version_parallel = (
+                        a.get("version") == b.get("version")
+                        and a.get("phase") is not None
+                        and b.get("phase") is not None
+                        and a.get("phase") != b.get("phase")
+                    )
+                    if (is_weapon_dataset or same_version_parallel) and advisories is not None:
                         advisories.append(msg)
                     else:
                         warnings.append(msg)
@@ -594,7 +608,9 @@ def main():
 
     advisories: List[str] = []
     catalog_lookup, cat_errors, cat_warnings = lint_catalog(base_dir, advisories=advisories)
-    banner_errors, banner_warnings = lint_banners(base_dir, catalog_lookup, "banners_schedule.json")
+    banner_errors, banner_warnings = lint_banners(
+        base_dir, catalog_lookup, "banners_schedule.json", advisories=advisories
+    )
     weapon_errors, weapon_warnings = lint_banners(
         base_dir, catalog_lookup, "weapon_banners.json", advisories=advisories
     )

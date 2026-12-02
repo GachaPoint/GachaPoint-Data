@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-02T06:04:00Z",
+  "updated_at": "2026-12-02T08:04:53Z",
   "games": [
     {
       "game_type": 0,
@@ -5809,7 +5809,7 @@
       "patches": [
         {
           "version": "3.4",
-          "title": "",
+          "title": "The Finality of the Day",
           "start_date": "2026-12-02",
           "end_date": "2027-01-12"
         },
@@ -6959,7 +6959,11 @@
             "Anton Ivanov",
             "Nicole Demara"
           ],
-          "verification_status": "legacy"
+          "verification_status": "verified",
+          "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/165979",
+          "source_id": "165979",
+          "source_type": "official",
+          "verified_at": "2026-12-02T08:04:46Z"
         },
         {
           "id": "zzz_3_2_2",
@@ -6985,7 +6989,11 @@
             "Corin Wickes",
             "Billy Kid"
           ],
-          "verification_status": "legacy"
+          "verification_status": "verified",
+          "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/166475",
+          "source_id": "166475",
+          "source_type": "official",
+          "verified_at": "2026-12-02T08:04:46Z"
         },
         {
           "id": "zzz_3_3_1",
@@ -7056,10 +7064,12 @@
           "end_date": "2027-01-12",
           "status": "CURRENT",
           "featured_five_stars_ru": [
-            "Санбрингер"
+            "Санбрингер",
+            "Robin"
           ],
           "featured_five_stars_en": [
-            "Sunbringer"
+            "Sunbringer",
+            "Robin"
           ],
           "featured_four_stars_ru": [
             "Бен Биггер",
@@ -7074,6 +7084,34 @@
           "source_type": "official",
           "verification_status": "verified",
           "verified_at": "2026-12-02T06:00:11Z"
+        },
+        {
+          "id": "zzz_3_4_2",
+          "type": "CHARACTER",
+          "version": "3.4",
+          "phase": 2,
+          "start_date": "2027-01-01",
+          "end_date": "2027-01-12",
+          "status": "ANNOUNCED",
+          "featured_five_stars_ru": [
+            "Элис Таймфилд"
+          ],
+          "featured_five_stars_en": [
+            "Alice Thymefield"
+          ],
+          "featured_four_stars_ru": [
+            "Пайпер",
+            "Сет"
+          ],
+          "featured_four_stars_en": [
+            "Piper Wheel",
+            "Seth Lowell"
+          ],
+          "source_url": "https://api.ennead.cc/mihoyo/zenless/calendar",
+          "source_id": "ennead_zenless_3.4_2",
+          "source_type": "trusted_api",
+          "verification_status": "verified",
+          "verified_at": "2026-12-02T08:04:53Z"
         }
       ]
     },

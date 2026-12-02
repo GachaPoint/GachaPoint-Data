@@ -8,13 +8,13 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from scripts.parsers.fandom_parser import fix_mojibake, parse_rewards_from_text
 from scripts.parsers.official_banners_parser import (
-    auto_register_catalog_character,
     make_banner,
     resolve_item,
 )
 
 BASE_URL = "https://api.ennead.cc/mihoyo"
 SLUGS = {0: "genshin", 1: "starrail", 2: "zenless", 3: "honkai"}
+VALID_VERSION_RE = re.compile(r"^\d+\.\d+$")
 LAST_CODE_ERRORS: Dict[int, str] = {}
 LAST_BANNER_ERRORS: Dict[int, str] = {}
 JUNK_REWARD_STRINGS = {
@@ -132,15 +132,19 @@ def parse_ennead_banners(
 ) -> List[Dict[str, Any]]:
     LAST_BANNER_ERRORS.clear()
     banners = []
-    now = datetime.now(timezone.utc).date()
 
-    existing_phases: Dict[Tuple[int, str, int], Tuple[str, str]] = {}
+    existing_phases: Dict[Tuple[int, str, int, str], Tuple[str, str]] = {}
     if catalog_path and os.path.exists(catalog_path):
         base_dir = os.path.dirname(catalog_path)
-        banners_path = os.path.join(base_dir, "banners_schedule.json")
-        if os.path.exists(banners_path):
+        for schedule_name, default_btype in (
+            ("banners_schedule.json", "CHARACTER"),
+            ("weapon_banners.json", "WEAPON"),
+        ):
+            schedule_path = os.path.join(base_dir, schedule_name)
+            if not os.path.exists(schedule_path):
+                continue
             try:
-                with open(banners_path, "r", encoding="utf-8-sig") as bf:
+                with open(schedule_path, "r", encoding="utf-8-sig") as bf:
                     bs_data = json.load(bf)
                 for g in bs_data.get("games", []):
                     gt = int(g.get("game_type", 0))
@@ -149,8 +153,9 @@ def parse_ennead_banners(
                         ep = int(eb.get("phase", 0))
                         es = str(eb.get("start_date", ""))
                         ee = str(eb.get("end_date", ""))
-                        if ev and ep and es and ee and (eb.get("type") or "CHARACTER").upper() == "CHARACTER":
-                            existing_phases[(gt, ev, ep)] = (es, ee)
+                        btype = (eb.get("type") or default_btype).upper()
+                        if ev and ep and es and ee and btype in ("CHARACTER", "WEAPON"):
+                            existing_phases[(gt, ev, ep, btype)] = (es, ee)
             except Exception:
                 pass
 
@@ -169,8 +174,8 @@ def parse_ennead_banners(
             continue
 
         for b in raw_banners:
-            version = str(b.get("version") or "")
-            if not version:
+            version = str(b.get("version") or "").strip()
+            if not VALID_VERSION_RE.match(version):
                 continue
 
             start_date = _timestamp_to_date(b.get("start_time"))
@@ -178,20 +183,31 @@ def parse_ennead_banners(
             if not start_date or not end_date:
                 continue
 
+            raw_btype = str(b.get("banner_type") or b.get("type") or "").upper()
+            w_engines = b.get("w_engines") or []
             characters = b.get("characters") or b.get("agents") or []
-            if not characters:
+            is_weapon = raw_btype in ("GACHA_TYPE_WEAPON_UP", "WEAPON") or (
+                not characters and bool(w_engines)
+            )
+            entries = w_engines if is_weapon else characters
+            if not entries:
                 continue
 
+            expected_item_type = "WEAPON" if is_weapon else "CHARACTER"
             five_names = []
             four_names = []
-            for c in characters:
-                name = c.get("full_name") or c.get("name") or ""
+            for c in entries:
+                name = (c.get("full_name") or c.get("name") or "").strip()
                 if not name:
                     continue
-                resolved = resolve_item(name, catalog_lookup.get(game_type, {}))
-                if resolved and resolved.get("type") and resolved.get("type") != "CHARACTER":
+                resolved = resolve_item(
+                    name,
+                    catalog_lookup.get(game_type, {}),
+                    expected_type=expected_item_type,
+                )
+                if resolved and resolved.get("type") and resolved.get("type") != expected_item_type:
                     continue
-                rarity = str(c.get("rarity") or "")
+                rarity = str(c.get("rarity") or "").upper()
                 if rarity in ("5", "5★", "S"):
                     if name not in five_names:
                         five_names.append(name)
@@ -203,14 +219,15 @@ def parse_ennead_banners(
                 continue
 
             b_name = (b.get("name") or b.get("title") or "").lower()
-            is_chronicled = (game_type == 0) and (
+            is_chronicled = (not is_weapon) and (game_type == 0) and (
                 "chronicled" in b_name
                 or "хроник" in b_name
-                or str(b.get("type", "")).upper() == "CHRONICLED"
+                or raw_btype == "CHRONICLED"
                 or "chronicled" in str(b.get("id", "")).lower()
                 or len(five_names) >= 5
             )
-            banner_type = "CHRONICLED" if is_chronicled else "CHARACTER"
+            banner_type = "WEAPON" if is_weapon else ("CHRONICLED" if is_chronicled else "CHARACTER")
+            phase_bucket = "WEAPON" if is_weapon else "CHARACTER"
 
             phase = 1
             if b.get("phase"):
@@ -220,25 +237,28 @@ def parse_ennead_banners(
                     phase = 1
             else:
                 matched_phase = None
-                for (egt, ev, ep), (es, ee) in existing_phases.items():
-                    if egt == game_type and ev == version:
-                        if es == start_date or ee == end_date:
+                for (egt, ev, ep, ebtype), (es, ee) in existing_phases.items():
+                    if egt == game_type and ev == version and ebtype == phase_bucket:
+                        if es == start_date:
                             matched_phase = ep
                             break
                 if matched_phase is not None:
                     phase = matched_phase
                 else:
                     prev = [
-                        ep for (egt, ev, ep), (es, ee) in existing_phases.items()
-                        if egt == game_type and ev == version and ee <= start_date
+                        ep for (egt, ev, ep, ebtype), (es, ee) in existing_phases.items()
+                        if egt == game_type and ev == version and ebtype == phase_bucket and es < start_date
                     ]
                     phase = (max(prev) + 1) if prev else 1
 
-            banner_id = (
-                f"genshin_{version.replace('.', '_')}_chronicled"
-                if (game_type == 0 and is_chronicled)
-                else str(b.get("id") or f"ennead_{slug}_{version}_{phase}")
-            )
+            existing_phases[(game_type, version, phase, phase_bucket)] = (start_date, end_date)
+
+            if game_type == 0 and is_chronicled:
+                banner_id = f"genshin_{version.replace('.', '_')}_chronicled"
+            elif is_weapon:
+                banner_id = str(b.get("id") or f"ennead_{slug}_weapon_{version}_{phase}")
+            else:
+                banner_id = str(b.get("id") or f"ennead_{slug}_{version}_{phase}")
 
             banner_obj = make_banner(
                 game_type,

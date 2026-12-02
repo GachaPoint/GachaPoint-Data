@@ -6736,13 +6736,19 @@
             "Neon Fantasies",
             "Crimson Thirst"
           ],
-          "featured_four_stars_ru": [],
-          "featured_four_stars_en": [],
-          "source_url": "https://zenless-zone-zero.fandom.com/wiki/W-Engine_Channel/History",
-          "source_id": "zzz_fandom_2026-09-09",
-          "source_type": "community",
-          "verification_status": "legacy",
-          "verified_at": "2026-12-01T14:38:04Z"
+          "featured_four_stars_ru": [
+            "Бур: Красный вихрь",
+            "Сундук сокровищ"
+          ],
+          "featured_four_stars_en": [
+            "Drill Rig - Red Axis",
+            "The Vault"
+          ],
+          "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/165979",
+          "source_id": "165979",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2026-12-02T08:04:46Z"
         },
         {
           "id": "zzz_weapon_3_2_2",
@@ -6760,13 +6766,19 @@
             "Frostfall Sickle",
             "Crimson Moon Casket"
           ],
-          "featured_four_stars_ru": [],
-          "featured_four_stars_en": [],
-          "source_url": "https://zenless-zone-zero.fandom.com/wiki/W-Engine_Channel/History",
-          "source_id": "zzz_fandom_2026-09-30",
-          "source_type": "community",
-          "verification_status": "legacy",
-          "verified_at": "2026-12-01T14:38:04Z"
+          "featured_four_stars_ru": [
+            "Домработница",
+            "Реплика звездного двигателя"
+          ],
+          "featured_four_stars_en": [
+            "Housekeeper",
+            "Starlight Engine Replica"
+          ],
+          "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/166475",
+          "source_id": "166475",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2026-12-02T08:04:46Z"
         },
         {
           "id": "zzz_weapon_3_3_1",
@@ -6786,11 +6798,11 @@
           ],
           "featured_four_stars_ru": [],
           "featured_four_stars_en": [],
-          "source_url": "https://zenless-zone-zero.fandom.com/wiki/W-Engine_Channel/History",
-          "source_id": "zzz_fandom_2026-10-21",
-          "source_type": "community",
-          "verification_status": "legacy",
-          "verified_at": "2026-12-01T14:38:04Z"
+          "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/166926",
+          "source_id": "166926",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2026-12-02T08:04:45Z"
         },
         {
           "id": "zzz_weapon_3_3_2",
@@ -6839,6 +6851,34 @@
           "source_type": "official",
           "verification_status": "verified",
           "verified_at": "2026-12-01T14:13:47Z"
+        },
+        {
+          "id": "zzz_weapon_3_4_2",
+          "type": "WEAPON",
+          "version": "3.4",
+          "phase": 2,
+          "start_date": "2027-01-01",
+          "end_date": "2027-01-12",
+          "status": "ANNOUNCED",
+          "featured_five_stars_ru": [
+            "Gift of Stardust"
+          ],
+          "featured_five_stars_en": [
+            "Gift of Stardust"
+          ],
+          "featured_four_stars_ru": [
+            "Collision Potential",
+            "Standard Blocking Technique"
+          ],
+          "featured_four_stars_en": [
+            "Collision Potential",
+            "Standard Blocking Technique"
+          ],
+          "source_url": "https://api.ennead.cc/mihoyo/zenless/calendar",
+          "source_id": "ennead_zenless_weapon_3.4_2",
+          "source_type": "trusted_api",
+          "verification_status": "verified",
+          "verified_at": "2026-12-02T08:04:53Z"
         }
       ]
     },
@@ -7138,5 +7178,5 @@
       ]
     }
   ],
-  "updated_at": "2026-12-02T06:00:20Z"
+  "updated_at": "2026-12-02T08:04:53Z"
 }

@@ -102,7 +102,7 @@ GS_WEAPON_RE = re.compile(
 ZZZ_AGENT_RE = re.compile(r"limited S-Rank Agent\s+([A-Z][A-Za-z' -]+?)\s+\(", re.IGNORECASE)
 ZZZ_WENGINE_RE = re.compile(r"limited S-Rank W-Engine\s+([A-Z][A-Za-z0-9'’:\- ]+?)\s*\(", re.IGNORECASE)
 ZZZ_FOUR_WENGINE_BLOCK_RE = re.compile(
-    r"(?:default\s+)?A-Rank W-Engines?\s+(.+?)(?=\s+(?:have|will)\s+(?:significantly\s+boosted|a\s+significantly\s+boosted|receive|be\s+boosted)|\.)",
+    r"(?:default\s+)?A-Rank W-Engines?\s+(.+?)(?=\s+(?:have|will)\s+(?:be\s+significantly\s+boosted|significantly\s+boosted|a\s+significantly\s+boosted|receive|be\s+boosted)|\.)",
     re.IGNORECASE,
 )
 HSR_LC_RE = re.compile(
@@ -110,7 +110,7 @@ HSR_LC_RE = re.compile(
     re.IGNORECASE,
 )
 ZZZ_FOUR_BLOCK_RE = re.compile(
-    r"(?:default\s+)?A-Rank Agents?\s+(.+?)(?=\s+(?:have|will)\s+(?:significantly\s+boosted|a\s+significantly\s+boosted|receive|be\s+boosted)|\.)",
+    r"(?:default\s+)?A-Rank Agents?\s+(.+?)(?=\s+(?:have|will)\s+(?:be\s+significantly\s+boosted|significantly\s+boosted|a\s+significantly\s+boosted|receive|be\s+boosted)|\.)",
     re.IGNORECASE,
 )
 ZZZ_FOUR_ITEM_RE = re.compile(
@@ -238,14 +238,24 @@ def load_catalog_lookup(catalog_path: str) -> Dict[int, Dict[str, Dict[str, Any]
     return lookup
 
 
-def resolve_item(name: str, game_lookup: Dict[str, Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+def resolve_item(
+    name: str,
+    game_lookup: Dict[str, Dict[str, Any]],
+    expected_type: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
     key = normalize_name(name)
     if not key:
         return None
     if key in game_lookup:
-        return game_lookup[key]
+        exact = game_lookup[key]
+        exact_type = exact.get("type")
+        if expected_type is None or not exact_type or exact_type == expected_type:
+            return exact
     candidates = []
     for alias, item in game_lookup.items():
+        item_type = item.get("type")
+        if expected_type is not None and item_type and item_type != expected_type:
+            continue
         if len(key) >= 3 and (key in alias or alias in key):
             if item not in candidates:
                 candidates.append(item)
@@ -322,25 +332,35 @@ def make_banner(
 
     reg_item_type = "WEAPON" if banner_type.upper() == "WEAPON" else "CHARACTER"
     for name in five_names:
-        item = resolve_item(name, game_lookup)
+        item = resolve_item(name, game_lookup, expected_type=reg_item_type)
         if not item:
-            item = auto_register_catalog_character(
-                name, game_type, is_five=True, catalog_lookup=catalog_lookup, catalog_path=catalog_path, item_type=reg_item_type
+            print(
+                f"[Warning] Unresolved catalog {reg_item_type} '{name}' "
+                f"for {GAME_NAMES.get(game_type, game_type)} {version} phase {phase}; "
+                "keeping recognized name without modifying game_catalog.json."
             )
-        ru = item.get("name_ru") or item.get("name_en") or name
-        en = item.get("name_en") or name
+            ru = name.strip()
+            en = name.strip()
+        else:
+            ru = item.get("name_ru") or item.get("name_en") or name
+            en = item.get("name_en") or name
         if ru not in five_ru:
             five_ru.append(ru)
         if en not in five_en:
             five_en.append(en)
     for name in four_names:
-        item = resolve_item(name, game_lookup)
+        item = resolve_item(name, game_lookup, expected_type=reg_item_type)
         if not item:
-            item = auto_register_catalog_character(
-                name, game_type, is_five=False, catalog_lookup=catalog_lookup, catalog_path=catalog_path, item_type=reg_item_type
+            print(
+                f"[Warning] Unresolved catalog {reg_item_type} '{name}' "
+                f"for {GAME_NAMES.get(game_type, game_type)} {version} phase {phase}; "
+                "keeping recognized name without modifying game_catalog.json."
             )
-        ru = item.get("name_ru") or item.get("name_en") or name
-        en = item.get("name_en") or name
+            ru = name.strip()
+            en = name.strip()
+        else:
+            ru = item.get("name_ru") or item.get("name_en") or name
+            en = item.get("name_en") or name
         if ru not in four_ru:
             four_ru.append(ru)
         if en not in four_en:
@@ -670,17 +690,38 @@ def parse_genshin_data(
     return banners, patches
 
 
-def fetch_content_list(app: str, channel: str, lang: str) -> List[Dict[str, Any]]:
+def fetch_content_list(
+    app: str,
+    channel: str,
+    lang: str,
+    max_pages: int = 1,
+    page_size: int = 50,
+) -> List[Dict[str, Any]]:
     url = CONTENT_API.format(app=app)
-    query = urllib.parse.urlencode({
-        "iPage": 1,
-        "iPageSize": 50,
-        "sLangKey": lang,
-        "isPreview": 0,
-        "iChanId": channel,
-    })
-    payload = fetch_json(f"{url}?{query}")
-    return payload.get("data", {}).get("list", [])
+    items: List[Dict[str, Any]] = []
+    seen_ids = set()
+    for page in range(1, max_pages + 1):
+        query = urllib.parse.urlencode({
+            "iPage": page,
+            "iPageSize": page_size,
+            "sLangKey": lang,
+            "isPreview": 0,
+            "iChanId": channel,
+        })
+        payload = fetch_json(f"{url}?{query}")
+        page_items = payload.get("data", {}).get("list", [])
+        if not page_items:
+            break
+        for entry in page_items:
+            info_id = str(entry.get("iInfoId", ""))
+            if info_id and info_id in seen_ids:
+                continue
+            if info_id:
+                seen_ids.add(info_id)
+            items.append(entry)
+        if len(page_items) < page_size:
+            break
+    return items
 
 
 def fetch_content_detail(app: str, content_id: str, lang: str) -> Dict[str, Any]:
@@ -708,17 +749,63 @@ def extract_zzz_four_agents(
             clean = match.strip()
             if not clean or normalize_name(clean) in excluded or clean in four_agents:
                 continue
-            if game_lookup is None or resolve_item(clean, game_lookup) is not None:
-                four_agents.append(clean)
+            if game_lookup is not None and resolve_item(clean, game_lookup, expected_type="CHARACTER") is None:
+                print(f"[Warning] ZZZ A-Rank Agent '{clean}' not found in catalog; keeping recognized name.")
+            four_agents.append(clean)
     return four_agents
+
+
+def _extract_zzz_patch_title(title: str) -> str:
+    match = re.search(r'Version\s+\d+\.\d+\s+[“"]([^"”]+)[”"]', title or "", re.IGNORECASE)
+    return match.group(1).strip() if match else ""
+
+
+def _parse_zzz_phase_windows(content: str, default_start: Optional[str]) -> List[Tuple[int, str, str, str]]:
+    phase_sections = list(
+        re.finditer(
+            r"(?:^|\s)(?:Phase\s*(I{1,2}|1|2))\b([\s\S]*?)(?=(?:\sPhase\s*(?:I{1,2}|1|2)\b)|$)",
+            content or "",
+            re.IGNORECASE,
+        )
+    )
+    windows: List[Tuple[int, str, str, str]] = []
+    if len(phase_sections) >= 2:
+        for sec in phase_sections:
+            p_raw = sec.group(1).upper()
+            p_num = 2 if p_raw in ("II", "2") else 1
+            sec_text = sec.group(2)
+            period = re.search(
+                r"(\d{4}/\d{1,2}/\d{1,2})\s+\d{1,2}:\d{2}.*?[–-]\s*"
+                r"(\d{4}/\d{1,2}/\d{1,2})\s+\d{1,2}:\d{2}",
+                sec_text,
+            )
+            if period:
+                s_dt = parse_date(period.group(1))
+                e_dt = parse_date(period.group(2))
+                if s_dt and e_dt:
+                    windows.append((p_num, s_dt, e_dt, sec_text))
+                    continue
+            after = re.search(
+                r"After the Version\s+\d+\.\d+\s+Update\s*[–-]\s*"
+                r"(\d{4}/\d{1,2}/\d{1,2})\s+\d{1,2}:\d{2}",
+                sec_text,
+            )
+            if after and default_start:
+                e_dt = parse_date(after.group(1))
+                if e_dt:
+                    windows.append((p_num, default_start, e_dt, sec_text))
+    return windows
 
 
 def parse_zzz_data(
     catalog_lookup: Dict[int, Dict[str, Dict[str, Any]]],
     catalog_path: Optional[str] = None,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Dict[str, str]]]:
-    items = fetch_content_list(ZZZ_APP, ZZZ_CHANNEL, "en-us")
+    items = fetch_content_list(ZZZ_APP, ZZZ_CHANNEL, "en-us", max_pages=3)
+    items.sort(key=lambda entry: str(entry.get("dtStartTime", "")), reverse=True)
     patch_starts: Dict[str, str] = {}
+    patch_ends: Dict[str, str] = {}
+    patch_titles: Dict[str, str] = {}
     patches: Dict[str, Dict[str, str]] = {}
 
     if catalog_path and os.path.exists(catalog_path):
@@ -734,9 +821,13 @@ def parse_zzz_data(
                             pv = str(p.get("version", ""))
                             ps = str(p.get("start_date", ""))
                             pe = str(p.get("end_date", ""))
+                            pt = str(p.get("title", ""))
                             if pv and ps and pe:
-                                patches[pv] = {"start_date": ps, "end_date": pe}
+                                patches[pv] = {"start_date": ps, "end_date": pe, "title": pt}
                                 patch_starts[pv] = ps
+                                patch_ends[pv] = pe
+                                if pt:
+                                    patch_titles[pv] = pt
             except Exception:
                 pass
 
@@ -744,25 +835,49 @@ def parse_zzz_data(
         title = item.get("sTitle", "") or ""
         match = re.search(r"Version\s+(\d+\.\d+).*Update Announcement", title, re.IGNORECASE)
         if match:
+            ver = match.group(1)
             start = parse_date(str(item.get("dtStartTime", "")))
             if start:
-                patch_starts[match.group(1)] = start
-            continue
-        pre_match = re.search(r"Version\s+(\d+\.\d+).*Pre-Download", title, re.IGNORECASE)
-        if pre_match and pre_match.group(1) not in patch_starts:
-            pre_id = str(item.get("iInfoId", ""))
-            if pre_id:
-                pre_detail = fetch_content_detail(ZZZ_APP, pre_id, "en-us")
-                pre_text = strip_html(pre_detail.get("sContent", "") or "")
-                pre_period = re.search(
-                    r"Pre-Download\s+Period\]?\s*\d{4}/\d{1,2}/\d{1,2}\s+\d{1,2}:\d{2}[^–-]*[–-]\s*(\d{4}/\d{1,2}/\d{1,2})",
-                    pre_text,
+                patch_starts[ver] = start
+            extracted_title = _extract_zzz_patch_title(title)
+            if extracted_title:
+                patch_titles[ver] = extracted_title
+                if ver in patches and not patches[ver].get("title"):
+                    patches[ver]["title"] = extracted_title
+            upd_id = str(item.get("iInfoId", ""))
+            if upd_id and (ver not in patch_ends or not patches.get(ver, {}).get("end_date")):
+                upd_detail = fetch_content_detail(ZZZ_APP, upd_id, "en-us")
+                upd_text = strip_html(upd_detail.get("sContent", "") or "")
+                end_match = re.search(
+                    r"Version\s+\d+\.\d+\s+will run for\s+\d+\s+days,\s+ending on\s+(\d{4}/\d{1,2}/\d{1,2})",
+                    upd_text,
                     re.IGNORECASE,
                 )
-                if pre_period:
-                    launch_date = parse_date(pre_period.group(1))
-                    if launch_date:
-                        patch_starts[pre_match.group(1)] = launch_date
+                if end_match:
+                    parsed_end = parse_date(end_match.group(1))
+                    if parsed_end:
+                        patch_ends[ver] = parsed_end
+            continue
+        pre_match = re.search(r"Version\s+(\d+\.\d+).*Pre-Download", title, re.IGNORECASE)
+        if pre_match:
+            ver = pre_match.group(1)
+            extracted_title = _extract_zzz_patch_title(title)
+            if extracted_title and ver not in patch_titles:
+                patch_titles[ver] = extracted_title
+            if ver not in patch_starts:
+                pre_id = str(item.get("iInfoId", ""))
+                if pre_id:
+                    pre_detail = fetch_content_detail(ZZZ_APP, pre_id, "en-us")
+                    pre_text = strip_html(pre_detail.get("sContent", "") or "")
+                    pre_period = re.search(
+                        r"Pre-Download\s+Period\]?\s*\d{4}/\d{1,2}/\d{1,2}\s+\d{1,2}:\d{2}[^–-]*[–-]\s*(\d{4}/\d{1,2}/\d{1,2})",
+                        pre_text,
+                        re.IGNORECASE,
+                    )
+                    if pre_period:
+                        launch_date = parse_date(pre_period.group(1))
+                        if launch_date:
+                            patch_starts[ver] = launch_date
 
     banners: List[Dict[str, Any]] = []
     for item in items:
@@ -785,118 +900,194 @@ def parse_zzz_data(
             vm = VERSION_RE.search(content)
             version = vm.group(1) if vm else None
 
-        phase = 2 if any(k in (title + " " + content).lower() for k in ("phase ii", "phase 2", "second phase")) else 1
-        phase_match = re.search(r"Phase\s*(I{1,2}|1|2)", title, re.IGNORECASE)
-        if phase_match:
-            phase = 2 if phase_match.group(1).upper() in ("II", "2") else 1
+        default_start = patch_starts.get(version) if version else None
+        if not default_start:
+            default_start = parse_date(str(item.get("dtStartTime", "")))
 
-        after_update = re.search(
-            r"After the Version\s+\d+\.\d+\s+Update\s*[–-]\s*"
-            r"(\d{4}/\d{1,2}/\d{1,2})\s+\d{1,2}:\d{2}",
-            content,
-        )
-        if after_update:
-            start_date = patch_starts.get(version) or parse_date(str(item.get("dtStartTime", "")))
-            end_date = parse_date(after_update.group(1))
-        else:
-            period = re.search(
-                r"(\d{4}/\d{1,2}/\d{1,2})\s+\d{1,2}:\d{2}.*?[–-]\s*"
+        phase_windows = _parse_zzz_phase_windows(content, default_start)
+        if not phase_windows:
+            phase = 2 if any(k in (title + " " + content).lower() for k in ("phase ii", "phase 2", "second phase")) else 1
+            phase_match = re.search(r"Phase\s*(I{1,2}|1|2)", title, re.IGNORECASE)
+            if phase_match:
+                phase = 2 if phase_match.group(1).upper() in ("II", "2") else 1
+
+            after_update = re.search(
+                r"After the Version\s+\d+\.\d+\s+Update\s*[–-]\s*"
                 r"(\d{4}/\d{1,2}/\d{1,2})\s+\d{1,2}:\d{2}",
                 content,
             )
-            start_date = parse_date(period.group(1)) if period else None
-            end_date = parse_date(period.group(2)) if period else None
-        if not start_date or not end_date:
-            continue
-
-        if not version:
-            for v, p_info in patches.items():
-                ps = p_info.get("start_date", "")
-                pe = p_info.get("end_date", "")
-                if ps and pe and ps <= start_date <= pe and ps <= end_date <= pe:
-                    version = v
-                    break
-        if not version:
-            continue
-
-        agents = []
-        for name in ZZZ_AGENT_RE.findall(content):
-            item_match = resolve_item(name, catalog_lookup.get(2, {}))
-            if item_match and item_match.get("type") != "CHARACTER":
-                continue
-            if name not in agents:
-                agents.append(name)
-        if not agents:
-            for it_name, cat_it in catalog_lookup.get(2, {}).items():
-                if cat_it.get("rarity") == "S" and cat_it.get("type") == "CHARACTER":
-                    c_en = cat_it.get("name_en", "")
-                    if c_en and c_en in content and c_en not in agents:
-                        agents.append(c_en)
-        if not agents:
-            continue
-
-        four_agents = extract_zzz_four_agents(content, agents, catalog_lookup.get(2, {}))
-
-        banner = make_banner(
-            2, version, phase, start_date, end_date,
-            agents, four_agents,
-            ZZZ_SITE.format(id=content_id), content_id, catalog_lookup,
-            catalog_path=catalog_path,
-        )
-        if banner:
-            banners.append(banner)
-            existing_patch = patches.get(version)
-            if not existing_patch:
-                patches[version] = {"start_date": start_date, "end_date": end_date}
+            if after_update:
+                start_date = default_start
+                end_date = parse_date(after_update.group(1))
             else:
-                if phase == 1:
-                    existing_patch["start_date"] = start_date
-                else:
-                    existing_patch["start_date"] = min(existing_patch["start_date"], start_date)
-                existing_patch["end_date"] = max(existing_patch["end_date"], end_date)
+                period = re.search(
+                    r"(\d{4}/\d{1,2}/\d{1,2})\s+\d{1,2}:\d{2}.*?[–-]\s*"
+                    r"(\d{4}/\d{1,2}/\d{1,2})\s+\d{1,2}:\d{2}",
+                    content,
+                )
+                start_date = parse_date(period.group(1)) if period else None
+                end_date = parse_date(period.group(2)) if period else None
+            if not start_date or not end_date:
+                continue
+            phase_windows = [(phase, start_date, end_date, content)]
 
-        five_wengines: List[str] = []
-        for w_name in ZZZ_WENGINE_RE.findall(content):
-            clean_w = w_name.strip()
-            if clean_w and clean_w not in five_wengines:
-                five_wengines.append(clean_w)
-        four_wengines: List[str] = []
-        for block in ZZZ_FOUR_WENGINE_BLOCK_RE.findall(content):
-            for m in ZZZ_FOUR_ITEM_RE.findall(block):
-                clean_fw = m.strip()
-                if clean_fw and clean_fw not in five_wengines and clean_fw not in four_wengines:
-                    if resolve_item(clean_fw, catalog_lookup.get(2, {})) is not None:
+        for phase, start_date, end_date, section_content in phase_windows:
+            if not version:
+                for v, p_info in patches.items():
+                    ps = p_info.get("start_date", "")
+                    pe = p_info.get("end_date", "")
+                    if ps and pe and ps <= start_date <= pe and ps <= end_date <= pe:
+                        version = v
+                        break
+            if not version:
+                continue
+
+            agents = []
+            for name in ZZZ_AGENT_RE.findall(section_content):
+                item_match = resolve_item(name, catalog_lookup.get(2, {}), expected_type="CHARACTER")
+                if item_match and item_match.get("type") != "CHARACTER":
+                    continue
+                if name not in agents:
+                    agents.append(name)
+            if not agents:
+                for _it_name, cat_it in catalog_lookup.get(2, {}).items():
+                    if cat_it.get("rarity") == "S" and cat_it.get("type") == "CHARACTER":
+                        c_en = cat_it.get("name_en", "")
+                        if c_en and c_en in section_content and c_en not in agents:
+                            agents.append(c_en)
+            if agents:
+                four_agents = extract_zzz_four_agents(section_content, agents, catalog_lookup.get(2, {}))
+                banner = make_banner(
+                    2, version, phase, start_date, end_date,
+                    agents, four_agents,
+                    ZZZ_SITE.format(id=content_id), content_id, catalog_lookup,
+                    catalog_path=catalog_path,
+                )
+                if banner:
+                    banners.append(banner)
+                    p_title = patch_titles.get(version, "")
+                    existing_patch = patches.get(version)
+                    if not existing_patch:
+                        patches[version] = {
+                            "start_date": start_date,
+                            "end_date": patch_ends.get(version) or end_date,
+                            "title": p_title,
+                        }
+                    else:
+                        if phase == 1:
+                            existing_patch["start_date"] = start_date
+                        else:
+                            existing_patch["start_date"] = min(existing_patch["start_date"], start_date)
+                        existing_patch["end_date"] = max(
+                            existing_patch["end_date"],
+                            patch_ends.get(version) or end_date,
+                        )
+                        if p_title and not existing_patch.get("title"):
+                            existing_patch["title"] = p_title
+
+            five_wengines: List[str] = []
+            for w_name in ZZZ_WENGINE_RE.findall(section_content):
+                clean_w = w_name.strip()
+                if clean_w and clean_w not in five_wengines:
+                    five_wengines.append(clean_w)
+            four_wengines: List[str] = []
+            for block in ZZZ_FOUR_WENGINE_BLOCK_RE.findall(section_content):
+                for m in ZZZ_FOUR_ITEM_RE.findall(block):
+                    clean_fw = m.strip()
+                    if clean_fw and clean_fw not in five_wengines and clean_fw not in four_wengines:
+                        if resolve_item(clean_fw, catalog_lookup.get(2, {}), expected_type="WEAPON") is None:
+                            print(f"[Warning] ZZZ A-Rank W-Engine '{clean_fw}' not found in catalog; keeping recognized name.")
                         four_wengines.append(clean_fw)
-        if five_wengines:
-            w_banner = make_banner(
-                2, version, phase, start_date, end_date,
-                five_wengines, four_wengines,
-                ZZZ_SITE.format(id=content_id), content_id, catalog_lookup,
-                catalog_path=catalog_path,
-                banner_type="WEAPON",
-            )
-            if w_banner:
-                banners.append(w_banner)
+            if five_wengines:
+                w_banner = make_banner(
+                    2, version, phase, start_date, end_date,
+                    five_wengines, four_wengines,
+                    ZZZ_SITE.format(id=content_id), content_id, catalog_lookup,
+                    catalog_path=catalog_path,
+                    banner_type="WEAPON",
+                )
+                if w_banner:
+                    banners.append(w_banner)
 
     return banners, patches
 
 
-def extract_hi3_weapons(content: str, hi3_lookup: Dict[str, Dict[str, Any]]) -> List[str]:
+HI3_WEAPON_PREFIX_RE = re.compile(
+    r"^(?:drive\s+core|trick\s+staff|chained\s+blades|rocket\s+hammer|"
+    r"rapid-shot\s+crossbow|crossbow|cross|javelin|pistols|blade|katana|"
+    r"cannon|greatsword|scythe|lance|fists|bow|chakram|pri-arm|weapon)\s+",
+    re.IGNORECASE,
+)
+HI3_RECOMMENDED_WEAPON_RE = re.compile(
+    r"Recommended\s+for\s+[^:]+:\s*([A-Za-z0-9'’:.\- ]+?)(?=\s+and\s+|\s+stigma\b|[.,;])",
+    re.IGNORECASE,
+)
+HI3_FEATURED_WEAPON_RE = re.compile(
+    r"(?:UP|featured|recommended)\s+weapons?\s*[:：]?\s*([A-Z][A-Za-z0-9'’:.\- ]+?)"
+    r"(?=\s+and\s+|\s+with\s+|\s+(?:have|will|are|is)\b|[.,;])",
+    re.IGNORECASE,
+)
+
+
+def extract_hi3_weapons_by_rarity(
+    content: str,
+    hi3_lookup: Dict[str, Dict[str, Any]],
+) -> Tuple[List[str], List[str]]:
     idx = content.lower().find("equipment supply")
     if idx == -1:
-        return []
-    snippet = content[idx:idx + 350]
-    snippet_lower = snippet.lower()
-    found: List[str] = []
-    seen = set()
+        return [], []
+    raw_snippet = content[idx:idx + 600]
+    tail_split = re.split(r"\s+(?:★|\d+\.\s+[A-Z])", raw_snippet[30:], maxsplit=1)
+    snippet = raw_snippet[:30] + tail_split[0]
+
+    s_weapons: List[str] = []
+    a_weapons: List[str] = []
+    seen_norm = set()
+
+    def _add_weapon(name: str):
+        clean = HI3_WEAPON_PREFIX_RE.sub("", (name or "").strip()).strip(" .,:;")
+        norm_key = normalize_name(clean)
+        if len(clean) < 4 or norm_key in seen_norm:
+            return
+        seen_norm.add(norm_key)
+        cat_it = resolve_item(clean, hi3_lookup, expected_type="WEAPON")
+        if cat_it is None:
+            print(f"[Warning] HI3 weapon '{clean}' not found in catalog; keeping recognized name.")
+            s_weapons.append(clean)
+            return
+        canonical = (cat_it.get("name_en") or clean).strip()
+        if str(cat_it.get("rarity") or "").upper() == "A":
+            if canonical not in a_weapons:
+                a_weapons.append(canonical)
+        else:
+            if canonical not in s_weapons:
+                s_weapons.append(canonical)
+
+    catalog_matches: List[str] = []
     for _k, cat_it in hi3_lookup.items():
         if cat_it.get("type") != "WEAPON":
             continue
         en = (cat_it.get("name_en") or "").strip()
-        if len(en) >= 4 and en.lower() in snippet_lower and en not in seen:
-            seen.add(en)
-            found.append(en)
-    return found
+        if len(en) >= 4 and re.search(rf"(?<![A-Za-z0-9]){re.escape(en)}(?![A-Za-z0-9])", snippet, re.IGNORECASE):
+            if en not in catalog_matches:
+                catalog_matches.append(en)
+    for match_name in sorted(catalog_matches, key=len, reverse=True):
+        _add_weapon(match_name)
+
+    for pattern in (HI3_RECOMMENDED_WEAPON_RE, HI3_FEATURED_WEAPON_RE):
+        for raw_match in pattern.findall(snippet):
+            _add_weapon(raw_match)
+
+    if not s_weapons and a_weapons:
+        s_weapons = [a_weapons[0]]
+        a_weapons = a_weapons[1:]
+
+    return s_weapons, a_weapons
+
+
+def extract_hi3_weapons(content: str, hi3_lookup: Dict[str, Dict[str, Any]]) -> List[str]:
+    s_weapons, a_weapons = extract_hi3_weapons_by_rarity(content, hi3_lookup)
+    return s_weapons + a_weapons
 
 
 def parse_hi3_data(
@@ -963,11 +1154,13 @@ def parse_hi3_data(
         if banner:
             banners.append(banner)
             patches[version] = {"start_date": start_date, "end_date": end_date}
-            hi3_weapons = extract_hi3_weapons(content, catalog_lookup.get(3, {}))
-            if hi3_weapons:
+            hi3_five_weapons, hi3_four_weapons = extract_hi3_weapons_by_rarity(
+                content, catalog_lookup.get(3, {})
+            )
+            if hi3_five_weapons:
                 wb = make_banner(
                     3, version, 1, start_date, end_date,
-                    hi3_weapons, [],
+                    hi3_five_weapons, hi3_four_weapons,
                     HI3_SITE.format(id=content_id), content_id, catalog_lookup,
                     catalog_path=catalog_path,
                     banner_type="WEAPON",

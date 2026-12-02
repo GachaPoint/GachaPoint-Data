@@ -1,6 +1,11 @@
+import json
+import os
+import tempfile
 import unittest
+from unittest import mock
 
-from scripts.parsers.ennead_parser import normalize_ennead_rewards
+from scripts.parsers import ennead_parser, official_banners_parser
+from scripts.parsers.ennead_parser import normalize_ennead_rewards, parse_ennead_banners
 from scripts.parsers.fandom_parser import fix_mojibake, parse_rewards_from_text, parse_section_rows
 from scripts.parsers.official_banners_parser import (
     GS_CHAR_RE,
@@ -11,6 +16,7 @@ from scripts.parsers.official_banners_parser import (
     HSR_LC_RE,
     HSR_NAME_RU_RE,
     ZZZ_WENGINE_RE,
+    extract_hi3_weapons_by_rarity,
     extract_hoyolab_text,
     extract_zzz_four_agents,
     make_banner,
@@ -19,6 +25,7 @@ from scripts.parsers.official_banners_parser import (
     parse_genshin_dates,
     parse_hsr_banner_content,
     parse_month_day,
+    parse_zzz_data,
     resolve_item,
 )
 from scripts.sync.sync_promocodes import (
@@ -416,6 +423,227 @@ class BannerMergeTests(unittest.TestCase):
         self.assertEqual(wb["type"], "WEAPON")
         self.assertEqual(wb["featured_five_stars_ru"], ["Лунный осколок"])
         self.assertEqual(wb["featured_four_stars_ru"], ["Церемониальный меч"])
+
+
+class Stage5BannerParserSnapshotTests(unittest.TestCase):
+    def test_zzz_ch288_pagination_robin_unknown_a_ranks_and_no_catalog_mutation(self):
+        lookup = {
+            2: {
+                normalize_name("Sunbringer"): {"name_ru": "Санбрингер", "name_en": "Sunbringer", "type": "CHARACTER", "rarity": "S"},
+                normalize_name("Robin (Bangboo)"): {"name_ru": "Робинбу", "name_en": "Robin (Bangboo)", "type": "BANGBOO", "rarity": "S"},
+                normalize_name("Robinboo"): {"name_ru": "Робинбу", "name_en": "Robin (Bangboo)", "type": "BANGBOO", "rarity": "S"},
+                normalize_name("Dragonfire Mirage"): {"name_ru": "Огнедышащий мираж", "name_en": "Dragonfire Mirage", "type": "WEAPON", "rarity": "S"},
+            }
+        }
+        page1 = [
+            {"iInfoId": 123483, "dtStartTime": "2024-07-04 10:00:00", "sTitle": "Signal Search Probability Details"},
+            {"iInfoId": 167559, "dtStartTime": "2026-12-02 07:00:00", "sTitle": 'Version 3.4 "The Finality of the Day" Update Announcement'},
+        ] + [
+            {"iInfoId": 900000 + i, "dtStartTime": "2026-12-01 00:00:00", "sTitle": f"Filler Event {i}"}
+            for i in range(48)
+        ]
+        page2 = [
+            {"iInfoId": 167503, "dtStartTime": "2026-11-30 12:10:00", "sTitle": "V3.4 Limited-Time Channels"},
+        ]
+
+        channel_34_html = (
+            "<p>After the Version 3.4 Update – 2027/01/12 14:59 (server time).</p>"
+            "<p>During the event, the reception rate for the limited S-Rank Agent Sunbringer (Genesis Flare - Armorer) "
+            "and A-Rank Agents Unknown Agent A (Fire - Stun) & Unknown Agent B (Ice - Support) have significantly boosted reception rates!</p>"
+            "<p>During the event, the reception rate for the limited S-Rank Agent Robin (Ether - Defense) is significantly boosted!</p>"
+            "<p>During the event, the reception rate for the limited S-Rank W-Engine Dragonfire Mirage (Armorer) "
+            "and A-Rank W-Engines Unknown Engine X (Armorer) & Unknown Engine Y (Defense) will be significantly boosted!</p>"
+        )
+        update_34_html = "<p>Version 3.4 will run for 42 days, ending on 2027/01/13 06:00 (UTC+8).</p>"
+
+        def fake_fetch_json(url, lang=None, timeout=10, use_cache=True):
+            if "getContentList" in url:
+                if "iPage=1" in url:
+                    return {"data": {"list": page1}}
+                if "iPage=2" in url:
+                    return {"data": {"list": page2}}
+                return {"data": {"list": []}}
+            if "iInfoId=167503" in url:
+                return {"data": {"sContent": channel_34_html}}
+            if "iInfoId=167559" in url:
+                return {"data": {"sContent": update_34_html}}
+            return {"data": {}}
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            catalog_file = os.path.join(tmp_dir, "game_catalog.json")
+            catalog_payload = {"schema_version": 1, "games": [{"game_type": 2, "items": []}]}
+            with open(catalog_file, "w", encoding="utf-8") as f:
+                json.dump(catalog_payload, f)
+            with open(catalog_file, "rb") as f:
+                before_bytes = f.read()
+
+            with mock.patch.object(official_banners_parser, "fetch_json", side_effect=fake_fetch_json):
+                banners, patches = parse_zzz_data(lookup, catalog_path=catalog_file)
+
+            with open(catalog_file, "rb") as f:
+                self.assertEqual(before_bytes, f.read())
+
+        char_banners = [b for b in banners if b["type"] == "CHARACTER"]
+        weapon_banners = [b for b in banners if b["type"] == "WEAPON"]
+        self.assertEqual(len(char_banners), 1)
+        self.assertEqual(char_banners[0]["featured_five_stars_en"], ["Sunbringer", "Robin"])
+        self.assertEqual(char_banners[0]["featured_four_stars_en"], ["Unknown Agent A", "Unknown Agent B"])
+        self.assertEqual(len(weapon_banners), 1)
+        self.assertEqual(weapon_banners[0]["featured_four_stars_en"], ["Unknown Engine X", "Unknown Engine Y"])
+        self.assertEqual(patches["3.4"]["title"], "The Finality of the Day")
+        self.assertEqual(patches["3.4"]["start_date"], "2026-12-02")
+        self.assertEqual(patches["3.4"]["end_date"], "2027-01-13")
+
+    def test_zzz_splits_inline_phase_sections(self):
+        lookup = {2: {}}
+        html_content = (
+            "<p>Phase I 2026/12/02 12:00 – 2026/12/23 11:59 (server time) "
+            "limited S-Rank Agent Sunbringer (Fire - Armorer) is significantly boosted!</p>"
+            "<p>Phase II 2026/12/23 12:00 – 2027/01/12 14:59 (server time) "
+            "limited S-Rank Agent Robin (Ether - Defense) is significantly boosted!</p>"
+        )
+
+        def fake_fetch_json(url, lang=None, timeout=10, use_cache=True):
+            if "getContentList" in url:
+                if "iPage=1" in url:
+                    return {"data": {"list": [{"iInfoId": 777, "dtStartTime": "2026-12-02 12:00:00", "sTitle": "V3.4 Limited-Time Channels"}]}}
+                return {"data": {"list": []}}
+            if "iInfoId=777" in url:
+                return {"data": {"sContent": html_content}}
+            return {"data": {}}
+
+        with mock.patch.object(official_banners_parser, "fetch_json", side_effect=fake_fetch_json):
+            banners, _ = parse_zzz_data(lookup)
+
+        self.assertEqual(len(banners), 2)
+        self.assertEqual((banners[0]["phase"], banners[0]["start_date"], banners[0]["end_date"]), (1, "2026-12-02", "2026-12-23"))
+        self.assertEqual((banners[1]["phase"], banners[1]["start_date"], banners[1]["end_date"]), (2, "2026-12-23", "2027-01-12"))
+
+    def test_hi3_weapons_extract_new_and_split_s_a_rarities(self):
+        lookup = {
+            normalize_name("Key of Mirroring"): {"name_en": "Key of Mirroring", "type": "WEAPON", "rarity": "A"},
+            normalize_name("Blue Thunder Shuttle: Protocol One"): {"name_en": "Blue Thunder Shuttle: Protocol One", "type": "WEAPON", "rarity": "S"},
+            normalize_name("Blue Thunder Shuttle EX19"): {"name_en": "Blue Thunder Shuttle EX19", "type": "WEAPON", "rarity": "A"},
+        }
+        v91_text = (
+            "2. Equipment Supply is available for a limited time! Recommended for Herrscher of Time: "
+            "Drive core Key of Mirroring and Let Time Be Your Name stigma set have increased drop rates for a limited time! "
+            "3. Login event begins."
+        )
+        five, four = extract_hi3_weapons_by_rarity(v91_text, lookup)
+        self.assertEqual(five, ["Key of Mirroring"])
+        self.assertEqual(four, [])
+
+        both_text = (
+            "2. Equipment Supply is available! Recommended: Blue Thunder Shuttle: Protocol One "
+            "and Blue Thunder Shuttle EX19 have increased drop rates."
+        )
+        five_both, four_both = extract_hi3_weapons_by_rarity(both_text, lookup)
+        self.assertEqual(five_both, ["Blue Thunder Shuttle: Protocol One"])
+        self.assertEqual(four_both, ["Blue Thunder Shuttle EX19"])
+
+        new_text = (
+            "2. Equipment Supply is available! Recommended for Starry Valkyrie: "
+            "Trick Staff Celestial Compass and Horizon stigma set have increased drop rates."
+        )
+        five_new, four_new = extract_hi3_weapons_by_rarity(new_text, lookup)
+        self.assertEqual(five_new, ["Celestial Compass"])
+        self.assertEqual(four_new, [])
+
+    def test_ennead_zzz_wengines_and_filtering(self):
+        lookup = {
+            0: {},
+            1: {},
+            2: {
+                normalize_name("Sunbringer"): {"name_ru": "Санбрингер", "name_en": "Sunbringer", "type": "CHARACTER", "rarity": "S"},
+                normalize_name("Alice Thymefield"): {"name_ru": "Элис Таймфилд", "name_en": "Alice Thymefield", "type": "CHARACTER", "rarity": "S"},
+            },
+        }
+        zzz_calendar = {
+            "banners": [
+                {
+                    "banner_type": "GACHA_TYPE_CHARACTER_UP",
+                    "version": "3.4",
+                    "agents": [
+                        {"full_name": "Sunbringer", "rarity": "S"},
+                        {"full_name": "", "name": "", "rarity": "S"},
+                    ],
+                    "w_engines": [],
+                    "start_time": 1796173200,
+                    "end_time": 1799737199,
+                },
+                {
+                    "banner_type": "GACHA_TYPE_CHARACTER_UP",
+                    "version": "3.4~3.5",
+                    "agents": [{"full_name": "", "name": "", "rarity": "S"}],
+                    "w_engines": [],
+                    "start_time": 1798776000,
+                    "end_time": 1800514799,
+                },
+                {
+                    "banner_type": "GACHA_TYPE_CHARACTER_UP",
+                    "version": "3.4",
+                    "agents": [{"full_name": "Alice Thymefield", "rarity": "S"}],
+                    "w_engines": [],
+                    "start_time": 1798776000,
+                    "end_time": 1799737199,
+                },
+                {
+                    "banner_type": "GACHA_TYPE_WEAPON_UP",
+                    "version": "3.4~3.5",
+                    "agents": [],
+                    "w_engines": [{"name": "A Thousand Silken Threads", "rarity": "S"}],
+                    "start_time": 1798776000,
+                    "end_time": 1800514799,
+                },
+                {
+                    "banner_type": "GACHA_TYPE_WEAPON_UP",
+                    "version": "3.4",
+                    "agents": [],
+                    "w_engines": [
+                        {"name": "Scorching Breath", "rarity": "S"},
+                        {"name": "Ten Ton Top", "rarity": "A"},
+                    ],
+                    "start_time": 1796173200,
+                    "end_time": 1799737199,
+                },
+                {
+                    "banner_type": "GACHA_TYPE_WEAPON_UP",
+                    "version": "3.4",
+                    "agents": [],
+                    "w_engines": [
+                        {"name": "Gift of Stardust", "rarity": "S"},
+                        {"name": "Collision Potential", "rarity": "A"},
+                        {"name": "Standard Blocking Technique", "rarity": "A"},
+                    ],
+                    "start_time": 1798776000,
+                    "end_time": 1799737199,
+                },
+            ]
+        }
+
+        def fake_fetch(url, timeout=10):
+            if "zenless/calendar" in url:
+                return zzz_calendar
+            return {"banners": []}
+
+        with mock.patch.object(ennead_parser, "fetch_json_safe", side_effect=fake_fetch):
+            banners = parse_ennead_banners(lookup)
+
+        chars = [b for b in banners if b["type"] == "CHARACTER"]
+        weapons = [b for b in banners if b["type"] == "WEAPON"]
+        self.assertEqual(len(chars), 2)
+        self.assertEqual(chars[0]["phase"], 1)
+        self.assertEqual(chars[1]["phase"], 2)
+        self.assertEqual(chars[1]["featured_five_stars_en"], ["Alice Thymefield"])
+
+        self.assertEqual(len(weapons), 2)
+        self.assertEqual(weapons[0]["phase"], 1)
+        self.assertEqual(weapons[0]["featured_five_stars_en"], ["Scorching Breath"])
+        self.assertEqual(weapons[0]["featured_four_stars_en"], ["Ten Ton Top"])
+        self.assertEqual(weapons[1]["phase"], 2)
+        self.assertEqual(weapons[1]["featured_five_stars_en"], ["Gift of Stardust"])
+        self.assertEqual(weapons[1]["featured_four_stars_en"], ["Collision Potential", "Standard Blocking Technique"])
 
 
 if __name__ == "__main__":

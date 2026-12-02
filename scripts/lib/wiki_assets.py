@@ -6,7 +6,6 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Dict, List, Optional, Tuple
-from PIL import Image
 
 HOYOWIKI_LIST_URL = "https://sg-wiki-api-static.hoyolab.com/hoyowiki/wapi/get_entry_page_list"
 HOYOWIKI_ENTRY_URL = "https://sg-wiki-api-static.hoyolab.com/hoyowiki/wapi/entry_page"
@@ -373,6 +372,12 @@ def download_and_format_avatar(
     target_size: Tuple[int, int] = (256, 256),
     referer: Optional[str] = None,
 ) -> int:
+    try:
+        from PIL import Image
+    except ImportError as err:
+        raise RuntimeError(
+            "Pillow is required for download_and_format_avatar(). Install it with: pip install Pillow"
+        ) from err
     os.makedirs(os.path.dirname(dest_path), exist_ok=True)
     temp_file = dest_path + ".tmp"
     headers = {"User-Agent": USER_AGENT}

@@ -6237,7 +6237,7 @@
           "rarity": "5★",
           "type": "WEAPON",
           "is_standard": false,
-          "icon_path": "",
+          "icon_path": "avatars/1/weapons/upon_the_first_echo_of_aha.png",
           "aliases": [
             "Upon the First Echo of 'Aha'",
             "Когда раздаётся первое «аха»",
@@ -7592,7 +7592,8 @@
           "is_standard": false,
           "aliases": [
             "Incarcerating Grip"
-          ]
+          ],
+          "icon_path": "avatars/2/weapons/incarcerating_grip.png"
         },
         {
           "name_ru": "Драгоценная прохлада",

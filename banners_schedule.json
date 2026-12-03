@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-02T15:09:12Z",
+  "updated_at": "2026-12-03T15:32:48Z",
   "games": [
     {
       "game_type": 0,
@@ -5737,7 +5737,7 @@
           "phase": 1,
           "start_date": "2026-11-11",
           "end_date": "2026-12-02",
-          "status": "CURRENT",
+          "status": "EXPIRED",
           "featured_five_stars_ru": [
             "Эон ★ Аха",
             "Серебряный Волк LV.999",

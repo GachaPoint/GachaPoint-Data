@@ -494,6 +494,90 @@ class Stage1ValidationTests(unittest.TestCase):
             self.assertIn("bad.png", warnings[0])
             self.assertTrue(os.path.isfile(out_path))
 
+    def test_character_portrait_rejects_low_res_and_elongated_and_avoids_squashing(self):
+        from PIL import Image, ImageDraw
+
+        low_res = Image.new("RGBA", (120, 120), (255, 255, 255, 255))
+        with self.assertRaises(ValueError):
+            wiki_assets.format_avatar_image(low_res, item_type="CHARACTER", source_url="test://low")
+
+        padded_low = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+        ImageDraw.Draw(padded_low).rectangle([80, 80, 170, 170], fill=(255, 255, 255, 255))
+        with self.assertRaises(ValueError):
+            wiki_assets.format_avatar_image(padded_low, item_type="CHARACTER", source_url="test://padded_low")
+
+        tall_splash = Image.new("RGBA", (200, 320), (255, 255, 255, 255))
+        with self.assertRaises(ValueError):
+            wiki_assets.format_avatar_image(tall_splash, item_type="CHARACTER", source_url="test://tall")
+
+        wide_banner = Image.new("RGBA", (320, 200), (255, 255, 255, 255))
+        with self.assertRaises(ValueError):
+            wiki_assets.format_avatar_image(wide_banner, item_type="CHARACTER", source_url="test://wide")
+
+        portrait = Image.new("RGBA", (300, 200), (20, 20, 20, 255))
+        ImageDraw.Draw(portrait).rectangle([100, 50, 199, 149], fill=(255, 255, 255, 255))
+        fitted = wiki_assets.format_avatar_image(portrait, item_type="CHARACTER", source_url="test://fit")
+        self.assertEqual(fitted.size, (256, 256))
+        white_xs = [x for x in range(256) if fitted.getpixel((x, 128))[0] > 200]
+        white_ys = [y for y in range(256) if fitted.getpixel((128, y))[0] > 200]
+        self.assertGreater(len(white_xs), 120)
+        self.assertAlmostEqual(len(white_xs), len(white_ys), delta=4)
+
+    def test_weapon_icon_preserves_aspect_ratio_and_rejects_low_res(self):
+        from PIL import Image
+
+        low_weapon = Image.new("RGBA", (100, 200), (255, 255, 255, 255))
+        with self.assertRaises(ValueError):
+            wiki_assets.format_avatar_image(low_weapon, item_type="WEAPON", source_url="test://low_wpn")
+
+        wide_weapon = Image.new("RGBA", (400, 200), (255, 0, 0, 255))
+        contained = wiki_assets.format_avatar_image(wide_weapon, item_type="WEAPON", source_url="test://wide_wpn")
+        self.assertEqual(contained.size, (256, 256))
+        self.assertEqual(contained.getpixel((128, 10))[3], 0)
+        self.assertEqual(contained.getpixel((128, 128)), (255, 0, 0, 255))
+        self.assertEqual(contained.getpixel((128, 245))[3], 0)
+
+    def test_download_and_format_avatar_records_report_entries(self):
+        import io
+        from PIL import Image
+
+        ok_buf = io.BytesIO()
+        Image.new("RGBA", (200, 200), (10, 20, 30, 255)).save(ok_buf, format="PNG")
+        bad_buf = io.BytesIO()
+        Image.new("RGBA", (100, 100), (10, 20, 30, 255)).save(bad_buf, format="PNG")
+
+        report = []
+        with tempfile.TemporaryDirectory() as tmp:
+            ok_dest = os.path.join(tmp, "ok.png")
+            bad_dest = os.path.join(tmp, "bad.png")
+            with mock.patch.object(wiki_assets, "urlopen_with_retry", return_value=ok_buf.getvalue()):
+                wiki_assets.download_and_format_avatar(
+                    "https://example.com/ok.png",
+                    ok_dest,
+                    item_type="CHARACTER",
+                    base_dir=tmp,
+                    report=report,
+                )
+            with mock.patch.object(wiki_assets, "urlopen_with_retry", return_value=bad_buf.getvalue()):
+                with self.assertRaises(ValueError):
+                    wiki_assets.download_and_format_avatar(
+                        "https://example.com/bad.png",
+                        bad_dest,
+                        item_type="CHARACTER",
+                        base_dir=tmp,
+                        report=report,
+                    )
+            report_file = wiki_assets.save_assets_report(report, report_path=os.path.join(tmp, "assets_report.json"))
+            with open(report_file, "r", encoding="utf-8") as handle:
+                saved = json.load(handle)
+
+        self.assertEqual(len(saved), 2)
+        self.assertEqual(saved[0]["status"], "ok")
+        self.assertEqual((saved[0]["orig_width"], saved[0]["orig_height"]), (200, 200))
+        self.assertEqual(saved[1]["status"], "rejected")
+        self.assertEqual((saved[1]["orig_width"], saved[1]["orig_height"]), (100, 100))
+        self.assertIn("128px", saved[1]["reason"])
+
 
 if __name__ == "__main__":
     unittest.main()

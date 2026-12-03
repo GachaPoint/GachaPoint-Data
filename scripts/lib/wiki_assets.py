@@ -558,6 +558,66 @@ def apply_avatar_override(
     return os.path.getsize(dest_path)
 
 
+def save_assets_report(
+    entries: List[Dict[str, Any]],
+    report_path: Optional[str] = None,
+) -> str:
+    target = os.path.abspath(report_path or os.path.join(REPO_ROOT, "tmp", "assets_report.json"))
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    tmp_path = target + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as handle:
+        json.dump(entries, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+    os.replace(tmp_path, target)
+    return target
+
+
+def format_avatar_image(
+    im: Any,
+    target_size: Tuple[int, int] = (256, 256),
+    item_type: Optional[str] = None,
+    reject_skewed: bool = False,
+    source_url: str = "",
+) -> Any:
+    from PIL import Image, ImageOps
+
+    rgba = im.convert("RGBA")
+    if item_type == "CHARACTER":
+        bbox = rgba.getchannel("A").getbbox()
+        if not bbox:
+            raise ValueError(f"Rejected empty transparent image from {source_url}")
+        rgba = rgba.crop(bbox)
+        w, h = rgba.size
+        if min(w, h) < 128:
+            raise ValueError(f"Rejected low-resolution CHARACTER image {w}x{h} (< 128px) from {source_url}")
+        ratio = max(h / w, w / h)
+        if ratio > 1.55:
+            raise ValueError(
+                f"Rejected non-portrait CHARACTER aspect ratio {w}x{h} (ratio {ratio:.2f} > 1.55) from {source_url}"
+            )
+        formatted = ImageOps.fit(
+            rgba,
+            target_size,
+            method=Image.Resampling.LANCZOS,
+            centering=(0.5, 0.2),
+        )
+        if reject_skewed and is_skewed_zzz_card(formatted):
+            raise ValueError(f"Rejected skewed ZZZ card image from {source_url}")
+        if is_splash_or_faded_portrait(formatted):
+            raise ValueError(f"Rejected splash or faded portrait image from {source_url}")
+        return formatted
+
+    w, h = rgba.size
+    if min(w, h) < 128:
+        raise ValueError(f"Rejected low-resolution image {w}x{h} (< 128px) from {source_url}")
+    contained = ImageOps.contain(rgba, target_size, method=Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", target_size, (0, 0, 0, 0))
+    paste_x = (target_size[0] - contained.width) // 2
+    paste_y = (target_size[1] - contained.height) // 2
+    canvas.paste(contained, (paste_x, paste_y), contained)
+    return canvas
+
+
 def download_and_format_avatar(
     url: str,
     dest_path: str,
@@ -566,9 +626,19 @@ def download_and_format_avatar(
     reject_skewed: bool = False,
     item_type: Optional[str] = None,
     base_dir: Optional[str] = None,
+    report: Optional[List[Dict[str, Any]]] = None,
 ) -> int:
     override_size = apply_avatar_override(dest_path, target_size=target_size, base_dir=base_dir)
     if override_size is not None:
+        if report is not None:
+            report.append({
+                "target_path": dest_path,
+                "source_url": "override",
+                "orig_width": target_size[0],
+                "orig_height": target_size[1],
+                "status": "ok",
+                "reason": "override",
+            })
         return override_size
     try:
         from PIL import Image
@@ -576,25 +646,48 @@ def download_and_format_avatar(
         raise RuntimeError(
             "Pillow is required for download_and_format_avatar(). Install it with: pip install Pillow"
         ) from err
-    os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(dest_path)), exist_ok=True)
     temp_file = dest_path + ".tmp"
     headers = {"User-Agent": USER_AGENT}
     if referer:
         headers["Referer"] = referer
-    request = urllib.request.Request(url, headers=headers)
-    data = urlopen_with_retry(request, timeout=30)
-    with open(temp_file, "wb") as file:
-        file.write(data)
+    orig_w: Optional[int] = None
+    orig_h: Optional[int] = None
     try:
+        request = urllib.request.Request(url, headers=headers)
+        data = urlopen_with_retry(request, timeout=30)
+        with open(temp_file, "wb") as file:
+            file.write(data)
         with Image.open(temp_file) as opened:
-            im = opened.convert("RGBA")
-            if im.size != target_size:
-                im = im.resize(target_size, Image.Resampling.LANCZOS)
-            if reject_skewed and is_skewed_zzz_card(im):
-                raise ValueError(f"Rejected skewed ZZZ card image from {url}")
-            if item_type == "CHARACTER" and is_splash_or_faded_portrait(im):
-                raise ValueError(f"Rejected splash or faded portrait image from {url}")
-            im.save(dest_path, format="PNG", optimize=True)
+            orig_w, orig_h = opened.size
+            formatted = format_avatar_image(
+                opened,
+                target_size=target_size,
+                item_type=item_type,
+                reject_skewed=reject_skewed,
+                source_url=url,
+            )
+            formatted.save(dest_path, format="PNG", optimize=True)
+        if report is not None:
+            report.append({
+                "target_path": dest_path,
+                "source_url": url,
+                "orig_width": orig_w,
+                "orig_height": orig_h,
+                "status": "ok",
+                "reason": "",
+            })
+    except Exception as err:
+        if report is not None:
+            report.append({
+                "target_path": dest_path,
+                "source_url": url,
+                "orig_width": orig_w,
+                "orig_height": orig_h,
+                "status": "rejected",
+                "reason": str(err),
+            })
+        raise
     finally:
         if os.path.exists(temp_file):
             os.remove(temp_file)

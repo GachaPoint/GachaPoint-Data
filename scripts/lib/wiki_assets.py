@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Optional, Tuple
 HOYOWIKI_LIST_URL = "https://sg-wiki-api-static.hoyolab.com/hoyowiki/wapi/get_entry_page_list"
 HOYOWIKI_ENTRY_URL = "https://sg-wiki-api-static.hoyolab.com/hoyowiki/wapi/entry_page"
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) GachaPointDataHub/3.0"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 HOYOWIKI_CONFIG = {
     0: {"app": "genshin", "CHARACTER": 2, "WEAPON": 4},
@@ -508,6 +509,55 @@ def is_splash_or_faded_portrait(image_or_path: Any) -> bool:
     )
 
 
+def validate_avatar_png(path: str, target_size: Tuple[int, int] = (256, 256)) -> None:
+    try:
+        from PIL import Image
+    except ImportError as err:
+        raise RuntimeError(
+            "Pillow is required for validate_avatar_png(). Install it with: pip install Pillow"
+        ) from err
+    with Image.open(path) as opened:
+        if opened.format != "PNG":
+            raise ValueError(f"Override {path} must be PNG, got {opened.format}")
+        if opened.size != target_size:
+            raise ValueError(
+                f"Override {path} must be {target_size[0]}x{target_size[1]}, got {opened.size[0]}x{opened.size[1]}"
+            )
+        if opened.mode != "RGBA":
+            raise ValueError(f"Override {path} must be RGBA, got {opened.mode}")
+
+
+def resolve_override_path(dest_path: str, base_dir: Optional[str] = None) -> Optional[str]:
+    root = os.path.abspath(base_dir or REPO_ROOT)
+    abs_dest = os.path.abspath(dest_path)
+    try:
+        rel_path = os.path.relpath(abs_dest, root)
+    except ValueError:
+        return None
+    if rel_path == ".." or rel_path.startswith(".." + os.sep) or os.path.isabs(rel_path):
+        return None
+    override_path = os.path.join(root, "overrides", rel_path)
+    if os.path.isfile(override_path):
+        return override_path
+    return None
+
+
+def apply_avatar_override(
+    dest_path: str,
+    target_size: Tuple[int, int] = (256, 256),
+    base_dir: Optional[str] = None,
+) -> Optional[int]:
+    override_path = resolve_override_path(dest_path, base_dir=base_dir)
+    if not override_path:
+        return None
+    validate_avatar_png(override_path, target_size=target_size)
+    os.makedirs(os.path.dirname(os.path.abspath(dest_path)), exist_ok=True)
+    temp_file = dest_path + ".override.tmp"
+    shutil.copyfile(override_path, temp_file)
+    os.replace(temp_file, dest_path)
+    return os.path.getsize(dest_path)
+
+
 def download_and_format_avatar(
     url: str,
     dest_path: str,
@@ -515,7 +565,11 @@ def download_and_format_avatar(
     referer: Optional[str] = None,
     reject_skewed: bool = False,
     item_type: Optional[str] = None,
+    base_dir: Optional[str] = None,
 ) -> int:
+    override_size = apply_avatar_override(dest_path, target_size=target_size, base_dir=base_dir)
+    if override_size is not None:
+        return override_size
     try:
         from PIL import Image
     except ImportError as err:

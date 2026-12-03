@@ -14,6 +14,15 @@ import urllib.error
 from typing import Dict, Any, List
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+from scripts.lib.wiki_assets import (
+    apply_avatar_override,
+    resolve_override_path,
+    validate_avatar_png,
+)
+
 CATALOG_PATH = os.path.join(BASE_DIR, "game_catalog.json")
 AVATARS_DIR = os.path.join(BASE_DIR, "avatars")
 REMOTE_BASE = "https://raw.githubusercontent.com/GachaPoint/GachaPoint-Data/main/"
@@ -56,6 +65,15 @@ def sync_catalog_avatars(dry_run: bool = False):
             local_path = os.path.join(BASE_DIR, icon_path.replace("/", os.sep))
             os.makedirs(os.path.dirname(local_path), exist_ok=True)
             icon_url = REMOTE_BASE + icon_path
+
+            override_path = resolve_override_path(local_path, base_dir=BASE_DIR)
+            if override_path:
+                validate_avatar_png(override_path)
+                if not dry_run:
+                    apply_avatar_override(local_path, base_dir=BASE_DIR)
+                    synced += 1
+                print(f"[{gt}] Using override for {item.get('name_ru', item.get('name'))} -> {filename}")
+                continue
 
             # If already exists and size > 2KB, skip
             if os.path.exists(local_path) and os.path.getsize(local_path) > 2048:

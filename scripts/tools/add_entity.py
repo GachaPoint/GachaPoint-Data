@@ -11,6 +11,7 @@ if BASE_DIR not in sys.path:
 
 from scripts.lib.wiki_assets import (
     FANDOM_HOSTS,
+    apply_avatar_override,
     download_and_format_avatar,
     resolve_entity_metadata,
     slugify,
@@ -66,28 +67,32 @@ def add_catalog_entity(
     if icon_url and icon_url != meta.get("icon_url"):
         candidate_urls.append((icon_url, "custom"))
 
-    has_icon = os.path.exists(dest_path) and os.path.getsize(dest_path) > 500
-    for img_url, src_label in candidate_urls:
-        referer = None
-        if "wikia" in img_url or "fandom" in img_url:
-            referer = f"https://{FANDOM_HOSTS[game_type]}.fandom.com/"
-        elif "hoyoverse" in img_url or "hoyolab" in img_url:
-            referer = "https://wiki.hoyolab.com/"
-        try:
-            size = download_and_format_avatar(
-                img_url,
-                dest_path,
-                cfg["target_size"],
-                referer=referer,
-                reject_skewed=(game_type == 2 and item_type == "CHARACTER"),
-                item_type=item_type,
-            )
-            has_icon = True
-            print(f"Found icon ({src_label}): {img_url}")
-            print(f"Saved avatar: {dest_path} ({size} bytes)")
-            break
-        except Exception as err:
-            print(f"Warning: Failed icon download from {src_label} ({img_url}): {err}")
+    override_size = apply_avatar_override(dest_path, cfg["target_size"], base_dir=BASE_DIR)
+    has_icon = override_size is not None or (os.path.exists(dest_path) and os.path.getsize(dest_path) > 500)
+    if override_size is not None:
+        print(f"Using override avatar: {dest_path} ({override_size} bytes)")
+    else:
+        for img_url, src_label in candidate_urls:
+            referer = None
+            if "wikia" in img_url or "fandom" in img_url:
+                referer = f"https://{FANDOM_HOSTS[game_type]}.fandom.com/"
+            elif "hoyoverse" in img_url or "hoyolab" in img_url:
+                referer = "https://wiki.hoyolab.com/"
+            try:
+                size = download_and_format_avatar(
+                    img_url,
+                    dest_path,
+                    cfg["target_size"],
+                    referer=referer,
+                    reject_skewed=(game_type == 2 and item_type == "CHARACTER"),
+                    item_type=item_type,
+                )
+                has_icon = True
+                print(f"Found icon ({src_label}): {img_url}")
+                print(f"Saved avatar: {dest_path} ({size} bytes)")
+                break
+            except Exception as err:
+                print(f"Warning: Failed icon download from {src_label} ({img_url}): {err}")
     if not has_icon:
         print(f"Warning: Could not resolve icon for {name_en} (HoYoWiki or Fandom).")
 

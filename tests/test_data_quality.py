@@ -431,6 +431,69 @@ class Stage1ValidationTests(unittest.TestCase):
                         item_type="CHARACTER",
                     )
 
+    def test_avatar_override_copies_valid_png_without_network(self):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            override_file = os.path.join(tmp, "overrides", "avatars", "2", "characters", "sunbringer.png")
+            dest_file = os.path.join(tmp, "avatars", "2", "characters", "sunbringer.png")
+            os.makedirs(os.path.dirname(override_file), exist_ok=True)
+            img = Image.new("RGBA", (256, 256), (12, 34, 56, 255))
+            img.save(override_file, format="PNG")
+            with open(override_file, "rb") as f:
+                expected_bytes = f.read()
+
+            with mock.patch.object(wiki_assets, "urlopen_with_retry") as net_mock:
+                size = wiki_assets.download_and_format_avatar(
+                    "https://example.com/remote.png",
+                    dest_file,
+                    base_dir=tmp,
+                )
+            net_mock.assert_not_called()
+            self.assertEqual(size, len(expected_bytes))
+            with open(dest_file, "rb") as f:
+                self.assertEqual(f.read(), expected_bytes)
+
+    def test_avatar_override_rejects_invalid_size_or_mode(self):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            override_file = os.path.join(tmp, "overrides", "avatars", "2", "characters", "bad.png")
+            dest_file = os.path.join(tmp, "avatars", "2", "characters", "bad.png")
+            os.makedirs(os.path.dirname(override_file), exist_ok=True)
+            Image.new("RGB", (256, 256), (12, 34, 56)).save(override_file, format="PNG")
+            with self.assertRaises(ValueError):
+                wiki_assets.download_and_format_avatar(
+                    "https://example.com/remote.png",
+                    dest_file,
+                    base_dir=tmp,
+                )
+
+            Image.new("RGBA", (128, 128), (12, 34, 56, 255)).save(override_file, format="PNG")
+            with self.assertRaises(ValueError):
+                wiki_assets.download_and_format_avatar(
+                    "https://example.com/remote.png",
+                    dest_file,
+                    base_dir=tmp,
+                )
+
+    def test_build_contact_sheet_warns_on_invalid_png(self):
+        from PIL import Image
+        from scripts.build_contact_sheet import build_contact_sheet
+
+        with tempfile.TemporaryDirectory() as tmp:
+            icons_dir = os.path.join(tmp, "icons")
+            os.makedirs(icons_dir, exist_ok=True)
+            Image.new("RGBA", (256, 256), (10, 20, 30, 255)).save(os.path.join(icons_dir, "ok.png"))
+            Image.new("RGB", (128, 128), (200, 10, 10)).save(os.path.join(icons_dir, "bad.png"))
+            out_path = os.path.join(tmp, "sheet.png")
+            saved_path, count, warnings = build_contact_sheet(icons_dir, output_path=out_path, columns=2)
+            self.assertEqual(saved_path, out_path)
+            self.assertEqual(count, 2)
+            self.assertEqual(len(warnings), 1)
+            self.assertIn("bad.png", warnings[0])
+            self.assertTrue(os.path.isfile(out_path))
+
 
 if __name__ == "__main__":
     unittest.main()

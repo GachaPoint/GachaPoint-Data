@@ -611,8 +611,10 @@ def format_avatar_image(
         return formatted
 
     w, h = rgba.size
-    if min(w, h) < 128:
-        raise ValueError(f"Rejected low-resolution image {w}x{h} (< 128px) from {source_url}")
+    if max(w, h) < 128 or min(w, h) < 96:
+        raise ValueError(
+            f"Rejected low-resolution image {w}x{h} (expected max>=128, min>=96) from {source_url}"
+        )
     contained = ImageOps.contain(rgba, target_size, method=Image.Resampling.LANCZOS)
     canvas = Image.new("RGBA", target_size, (0, 0, 0, 0))
     paste_x = (target_size[0] - contained.width) // 2

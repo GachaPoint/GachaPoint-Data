@@ -533,9 +533,18 @@ class Stage1ValidationTests(unittest.TestCase):
     def test_weapon_icon_preserves_aspect_ratio_and_rejects_low_res(self):
         from PIL import Image
 
-        low_weapon = Image.new("RGBA", (100, 200), (255, 255, 255, 255))
+        low_square = Image.new("RGBA", (90, 90), (255, 255, 255, 255))
         with self.assertRaises(ValueError):
-            wiki_assets.format_avatar_image(low_weapon, item_type="WEAPON", source_url="test://low_wpn")
+            wiki_assets.format_avatar_image(low_square, item_type="WEAPON", source_url="test://low_sq")
+
+        low_short = Image.new("RGBA", (128, 80), (255, 255, 255, 255))
+        with self.assertRaises(ValueError):
+            wiki_assets.format_avatar_image(low_short, item_type="WEAPON", source_url="test://low_short")
+
+        hi3_weapon = Image.new("RGBA", (128, 113), (10, 120, 220, 255))
+        fitted_hi3 = wiki_assets.format_avatar_image(hi3_weapon, item_type="WEAPON", source_url="test://hi3_wpn")
+        self.assertEqual(fitted_hi3.size, (256, 256))
+        self.assertEqual(fitted_hi3.getpixel((128, 128)), (10, 120, 220, 255))
 
         wide_weapon = Image.new("RGBA", (400, 200), (255, 0, 0, 255))
         contained = wiki_assets.format_avatar_image(wide_weapon, item_type="WEAPON", source_url="test://wide_wpn")

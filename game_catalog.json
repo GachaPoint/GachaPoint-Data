@@ -10442,7 +10442,8 @@
           "aliases": [
             "Blue Thunder Shuttle EX19",
             "Сизый челнок EX19"
-          ]
+          ],
+          "icon_path": "avatars/3/weapons/blue_thunder_shuttle_ex19.png"
         },
         {
           "name_ru": "Сизый челнок: Первый протокол",
@@ -10453,7 +10454,8 @@
           "aliases": [
             "Blue Thunder Shuttle: Protocol One",
             "Сизый челнок: Первый протокол"
-          ]
+          ],
+          "icon_path": "avatars/3/weapons/blue_thunder_shuttle_protocol_one.png"
         },
         {
           "name_ru": "Book of Fuxi (Cannon)",
@@ -10582,7 +10584,8 @@
           "is_standard": false,
           "aliases": [
             "Codename: Rosette"
-          ]
+          ],
+          "icon_path": "avatars/3/weapons/codename_rosette.png"
         },
         {
           "name_ru": "Codename: Top Mission",
@@ -10690,7 +10693,8 @@
           "is_standard": false,
           "aliases": [
             "Dawn-Caressed Bloom"
-          ]
+          ],
+          "icon_path": "avatars/3/weapons/dawn_caressed_bloom.png"
         },
         {
           "name_ru": "Dawn-Caressed Bloom: Feathers of Revival",
@@ -10711,7 +10715,8 @@
           "aliases": [
             "Dawnlight of Qilin",
             "Свет цилиня в мрачной ночи"
-          ]
+          ],
+          "icon_path": "avatars/3/weapons/dawnlight_of_qilin.png"
         },
         {
           "name_ru": "Свет цилиня в мрачной ночи: благополучное время",
@@ -10819,7 +10824,8 @@
           "is_standard": false,
           "aliases": [
             "Draconic Sky-Scorching Fury"
-          ]
+          ],
+          "icon_path": "avatars/3/weapons/draconic_sky_scorching_fury.png"
         },
         {
           "name_ru": "Draconic Sky-Scorching Fury: Ultra!",
@@ -11111,7 +11117,8 @@
           "is_standard": false,
           "aliases": [
             "Fortuitous Red"
-          ]
+          ],
+          "icon_path": "avatars/3/weapons/fortuitous_red.png"
         },
         {
           "name_ru": "Fortuitous Red: Dreams Come True",
@@ -11384,7 +11391,8 @@
           "is_standard": false,
           "aliases": [
             "Jadeite Sleeves"
-          ]
+          ],
+          "icon_path": "avatars/3/weapons/jadeite_sleeves.png"
         },
         {
           "name_ru": "Jadeite Sleeves: Windward",
@@ -11469,7 +11477,8 @@
           "is_standard": false,
           "aliases": [
             "Key of Mirroring"
-          ]
+          ],
+          "icon_path": "avatars/3/weapons/key_of_mirroring.png"
         },
         {
           "name_ru": "Keys of Oblivion",
@@ -12005,7 +12014,8 @@
           "is_standard": false,
           "aliases": [
             "Pure Love's Whisper"
-          ]
+          ],
+          "icon_path": "avatars/3/weapons/pure_loves_whisper.png"
         },
         {
           "name_ru": "Pure Love's Whisper: Heart's Wish",
@@ -12079,7 +12089,8 @@
           "is_standard": false,
           "aliases": [
             "Rainbow From Cinders"
-          ]
+          ],
+          "icon_path": "avatars/3/weapons/rainbow_from_cinders.png"
         },
         {
           "name_ru": "Rainbow From Cinders: Wayforger",
@@ -12761,7 +12772,8 @@
           "is_standard": false,
           "aliases": [
             "Valorous Effulgence"
-          ]
+          ],
+          "icon_path": "avatars/3/weapons/valorous_effulgence.png"
         },
         {
           "name_ru": "Valorous Effulgence: New Voyage",
@@ -12781,7 +12793,8 @@
           "is_standard": false,
           "aliases": [
             "Vermillion Liuli"
-          ]
+          ],
+          "icon_path": "avatars/3/weapons/vermillion_liuli.png"
         },
         {
           "name_ru": "Vermillion Liuli: Full Burn",
@@ -12791,7 +12804,8 @@
           "is_standard": false,
           "aliases": [
             "Vermillion Liuli: Full Burn"
-          ]
+          ],
+          "icon_path": "avatars/3/weapons/vermillion_liuli_full_burn.png"
         },
         {
           "name_ru": "Vibro Cutter",

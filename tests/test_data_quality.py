@@ -352,16 +352,23 @@ class Stage1ValidationTests(unittest.TestCase):
              mock.patch.object(
                  wiki_assets,
                  "fetch_fandom_image_url",
-                 return_value=("File:Agent Robin Portrait.png", "https://fandom.example/robin_portrait.png"),
+                 return_value=("File:Agent Robin Icon.png", "https://fandom.example/robin_icon.png"),
              ) as fandom_img_mock:
             zzz_meta = wiki_assets.resolve_entity_metadata(2, "CHARACTER", "Robin")
 
         self.assertEqual(zzz_meta["name_ru"], "Зарянка")
-        self.assertEqual(zzz_meta["icon_url"], "https://fandom.example/robin_portrait.png")
+        self.assertEqual(zzz_meta["icon_url"], "https://fandom.example/robin_icon.png")
         self.assertEqual(zzz_meta["source"], "hoyowiki")
         self.assertFalse(hasattr(wiki_assets, "fetch_hoyowiki_entry_portrait"))
         fandom_img_mock.assert_called_once()
-        self.assertEqual(fandom_img_mock.call_args[0][1][0], "File:Agent Robin Portrait.png")
+        self.assertEqual(
+            fandom_img_mock.call_args[0][1],
+            ["File:Agent Robin Icon.png", "File:Robin Icon.png"],
+        )
+        self.assertEqual(
+            wiki_assets.fandom_image_candidates(2, "CHARACTER", "Anby (Soldier 0)"),
+            ["File:Agent Soldier 0 - Anby Icon.png", "File:Soldier 0 - Anby Icon.png"],
+        )
 
         with mock.patch.object(wiki_assets, "fetch_hoyowiki_menu", return_value={}), \
              mock.patch.object(wiki_assets, "fetch_fandom_image_url", return_value=("File:A.png", "https://fandom.example/a.png")), \

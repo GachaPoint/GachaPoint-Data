@@ -28,6 +28,10 @@ FANDOM_HOSTS = {
     3: "honkaiimpact3",
 }
 
+ZZZ_FANDOM_NAME_ALIASES = {
+    "Anby (Soldier 0)": "Soldier 0 - Anby",
+}
+
 
 def slugify(text: str) -> str:
     s = (text or "").strip().lower()
@@ -217,11 +221,10 @@ def fandom_image_candidates(game_type: int, item_type: str, name_en: str) -> Lis
             return [f"File:Light Cone {clean}.png", f"File:{clean}.png"]
     elif game_type == 2:
         if item_type == "CHARACTER":
+            mapped = ZZZ_FANDOM_NAME_ALIASES.get(clean, clean)
             return [
-                f"File:Agent {clean} Portrait.png",
-                f"File:{clean} Portrait.png",
-                f"File:Agent {clean} Icon.png",
-                f"File:{clean} Icon.png",
+                f"File:Agent {mapped} Icon.png",
+                f"File:{mapped} Icon.png",
             ]
         if item_type == "BANGBOO":
             return [f"File:Bangboo {clean} Icon.png", f"File:{clean} Icon.png"]

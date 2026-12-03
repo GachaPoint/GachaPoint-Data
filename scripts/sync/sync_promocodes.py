@@ -180,9 +180,24 @@ def validate_dataset_before_save(filepath: str, data: dict):
                     )
         if os.path.exists(filepath):
             existing = load_json(filepath, {})
-            existing_count = sum(
-                len(game.get("banners", [])) for game in existing.get("games", [])
-            )
+            existing_by_gt = {
+                game.get("game_type"): len(game.get("banners", []))
+                for game in existing.get("games", [])
+            }
+            new_by_gt = {
+                game.get("game_type"): len(game.get("banners", []))
+                for game in games
+            }
+            for gt, existing_gt_count in existing_by_gt.items():
+                if existing_gt_count <= 0:
+                    continue
+                new_gt_count = new_by_gt.get(gt, 0)
+                if new_gt_count * 5 < existing_gt_count * 4:
+                    raise ValueError(
+                        f"Safety abort: {filepath} game {gt} banner count dropped by >20% "
+                        f"from {existing_gt_count} to {new_gt_count}"
+                    )
+            existing_count = sum(existing_by_gt.values())
             if existing_count and banner_count < existing_count // 2:
                 raise ValueError(
                     f"Safety abort: {filepath} banner count dropped "
@@ -892,6 +907,73 @@ def reconcile_phase_dates(
     return adjusted
 
 
+def load_manual_banners(base_dir: str) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    manual_path = os.path.join(base_dir, "manual_banners.json")
+    if not os.path.exists(manual_path):
+        return [], []
+    raw = load_json(manual_path, {})
+    if not isinstance(raw, dict):
+        return [], []
+
+    entries: List[Dict[str, Any]] = []
+    if isinstance(raw.get("games"), list):
+        for game in raw["games"]:
+            gt = game.get("game_type")
+            for b in game.get("banners", []) or []:
+                if isinstance(b, dict):
+                    item = dict(b)
+                    if "game_type" not in item and gt is not None:
+                        item["game_type"] = gt
+                    entries.append(item)
+    if isinstance(raw.get("banners"), list):
+        for b in raw["banners"]:
+            if isinstance(b, dict):
+                entries.append(dict(b))
+    for key, target_name in (("banners_schedule", "banners_schedule"), ("weapon_banners", "weapon_banners")):
+        if isinstance(raw.get(key), list):
+            for b in raw[key]:
+                if isinstance(b, dict):
+                    item = dict(b)
+                    item.setdefault("target", target_name)
+                    entries.append(item)
+
+    schedule_entries: List[Dict[str, Any]] = []
+    weapon_entries: List[Dict[str, Any]] = []
+    for entry in entries:
+        target = (entry.pop("target", None) or "").strip().lower()
+        btype = (entry.get("type") or "").strip().upper()
+        if target == "weapon_banners" or (not target and btype == "WEAPON"):
+            weapon_entries.append(entry)
+        else:
+            schedule_entries.append(entry)
+    return schedule_entries, weapon_entries
+
+
+def merge_manual_banners(dataset: dict, manual_entries: List[Dict[str, Any]]) -> int:
+    if not manual_entries:
+        return 0
+    games = dataset.setdefault("games", [])
+    by_gt = {int(g.get("game_type", 0)): g for g in games}
+    applied = 0
+    for raw_entry in manual_entries:
+        entry = dict(raw_entry)
+        gt = int(entry.pop("game_type", 0))
+        game_obj = by_gt.get(gt)
+        if game_obj is None:
+            game_obj = {"game_type": gt, "banners": []}
+            games.append(game_obj)
+            by_gt[gt] = game_obj
+        banners = game_obj.setdefault("banners", [])
+        b_id = entry.get("id")
+        matched = next((b for b in banners if b_id and b.get("id") == b_id), None)
+        if matched is not None:
+            matched.update(entry)
+        else:
+            banners.append(entry)
+        applied += 1
+    return applied
+
+
 def import_scraped_banners(data: dict, scraped_banners: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     if not scraped_banners:
         return [], []
@@ -1499,6 +1581,11 @@ def main():
 
             if weapon_banners_list:
                 import_scraped_banners(weapon_banner_data, weapon_banners_list)
+            manual_schedule_banners, manual_weapon_banners = load_manual_banners(base_dir)
+            if manual_schedule_banners:
+                merge_manual_banners(banner_data, manual_schedule_banners)
+            if manual_weapon_banners:
+                merge_manual_banners(weapon_banner_data, manual_weapon_banners)
             reconcile_phase_dates(weapon_banner_data)
             reconcile_phase_dates(banner_data)
             weapon_banner_data = moderate_banners(weapon_banner_data)

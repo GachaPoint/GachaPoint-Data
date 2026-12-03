@@ -242,8 +242,8 @@ def lint_banners(
             if not e_date or not BANNER_DATE_RE.match(e_date):
                 errors.append(f"Game {gt} banner '{b_id}': invalid end_date '{e_date}'")
 
-            if s_date and e_date and s_date > e_date:
-                errors.append(f"Game {gt} banner '{b_id}': start_date '{s_date}' is after end_date '{e_date}'")
+            if s_date and e_date and s_date >= e_date:
+                errors.append(f"Game {gt} banner '{b_id}': start_date '{s_date}' must be before end_date '{e_date}'")
 
             expected = None
             if s_date and e_date and BANNER_DATE_RE.match(s_date) and BANNER_DATE_RE.match(e_date):
@@ -255,6 +255,12 @@ def lint_banners(
                         f"Game {gt} banner '{b_id}': invalid calendar date '{s_date}'/'{e_date}'"
                     )
                 else:
+                    duration_days = (end - start).days
+                    max_duration = 75 if gt == 3 else 45
+                    if duration_days < 7 or duration_days > max_duration:
+                        errors.append(
+                            f"{filename} Game {gt} banner '{b_id}': duration {duration_days}d outside allowed range 7-{max_duration}d"
+                        )
                     expected = "ANNOUNCED" if today < start else ("CURRENT" if start <= today <= end else "EXPIRED")
                     if b.get("status") != expected:
                         errors.append(
@@ -343,13 +349,26 @@ def lint_banners(
                         f"Game {gt} banner '{b_id}': start_date '{s_date}' != patch {version} start '{patch_start}'"
                     )
 
-            for char_name in fives_ru + fives_en:
-                if char_name and normalize_name(char_name) not in catalog_lookup[gt]:
-                    warnings.append(f"{filename} Game {gt} banner '{b_id}': 5★ '{char_name}' not resolved in catalog")
-
-            for char_name in fours_ru + fours_en:
-                if char_name and normalize_name(char_name) not in catalog_lookup[gt]:
-                    warnings.append(f"{filename} Game {gt} banner '{b_id}': 4★ '{char_name}' not resolved in catalog")
+            for char_name in fives_ru + fives_en + fours_ru + fours_en:
+                if not char_name:
+                    continue
+                cat_item = catalog_lookup[gt].get(normalize_name(char_name))
+                if cat_item is None:
+                    errors.append(
+                        f"{filename} Game {gt} banner '{b_id}': featured '{char_name}' not found in game_catalog.json"
+                    )
+                    continue
+                icon_path = (cat_item.get("icon_path") or "").strip()
+                if not icon_path:
+                    errors.append(
+                        f"{filename} Game {gt} banner '{b_id}': featured '{char_name}' has empty icon_path in game_catalog.json"
+                    )
+                    continue
+                local_avatar = os.path.join(base_dir, icon_path.replace("/", os.sep))
+                if not os.path.isfile(local_avatar):
+                    errors.append(
+                        f"{filename} Game {gt} banner '{b_id}': featured '{char_name}' icon file missing: {icon_path}"
+                    )
 
         for i, a in enumerate(banners):
             a_start = a.get("start_date")

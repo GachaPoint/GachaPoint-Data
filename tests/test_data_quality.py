@@ -321,9 +321,9 @@ class Stage1ValidationTests(unittest.TestCase):
             errors, warnings = lint_data.lint_banners(
                 tmp, {0: {}, 1: {}, 2: {}, 3: {}}, "banners_schedule.json", advisories=advisories
             )
-            self.assertEqual(errors, [])
+            self.assertEqual(warnings, [])
             self.assertEqual(advisories, [])
-            self.assertTrue(any("not resolved in catalog" in w for w in warnings))
+            self.assertTrue(any("not found in game_catalog.json" in e for e in errors))
 
     def test_wiki_assets_hoyowiki_primary_and_fandom_fallback(self):
         with mock.patch.object(
@@ -593,6 +593,151 @@ class Stage1ValidationTests(unittest.TestCase):
         self.assertEqual(saved[1]["status"], "rejected")
         self.assertEqual((saved[1]["orig_width"], saved[1]["orig_height"]), (100, 100))
         self.assertIn("128px", saved[1]["reason"])
+
+    def test_manual_banners_merge_by_id_and_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            manual_payload = {
+                "banners": [
+                    {
+                        "id": "genshin_7_2_2",
+                        "game_type": 0,
+                        "type": "CHARACTER",
+                        "version": "7.2",
+                        "phase": 2,
+                        "start_date": "2026-11-24",
+                        "end_date": "2026-12-16",
+                        "featured_five_stars_ru": ["Цзы Бай"],
+                        "featured_five_stars_en": ["Zibai"],
+                    },
+                    {
+                        "id": "zzz_weapon_3_4_2",
+                        "game_type": 2,
+                        "type": "WEAPON",
+                        "version": "3.4",
+                        "phase": 2,
+                        "start_date": "2027-01-01",
+                        "end_date": "2027-01-12",
+                        "featured_five_stars_ru": ["Дар звёзд"],
+                        "featured_five_stars_en": ["Gift of Stardust"],
+                    },
+                ]
+            }
+            with open(os.path.join(tmp, "manual_banners.json"), "w", encoding="utf-8") as handle:
+                json.dump(manual_payload, handle)
+
+            sched_entries, weapon_entries = sync_promocodes.load_manual_banners(tmp)
+            self.assertEqual(len(sched_entries), 1)
+            self.assertEqual(len(weapon_entries), 1)
+
+            sched_data = {
+                "schema_version": 1,
+                "games": [{"game_type": 0, "banners": [{"id": "genshin_7_2_2", "end_date": "2026-12-15"}]}],
+            }
+            weapon_data = {"schema_version": 1, "games": [{"game_type": 2, "banners": []}]}
+            sync_promocodes.merge_manual_banners(sched_data, sched_entries)
+            sync_promocodes.merge_manual_banners(weapon_data, weapon_entries)
+
+            self.assertEqual(sched_data["games"][0]["banners"][0]["end_date"], "2026-12-16")
+            self.assertEqual(weapon_data["games"][0]["banners"][0]["id"], "zzz_weapon_3_4_2")
+
+    def test_validate_dataset_rejects_per_game_drop_over_20_percent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "banners_schedule.json")
+            existing = {
+                "schema_version": 1,
+                "games": [
+                    {"game_type": 0, "banners": [{"id": f"g0_{i}"} for i in range(10)]},
+                    {"game_type": 1, "banners": [{"id": f"g1_{i}"} for i in range(10)]},
+                ],
+            }
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(existing, handle)
+
+            shrunk = {
+                "schema_version": 1,
+                "games": [
+                    {"game_type": 0, "banners": [{"id": f"g0_{i}"} for i in range(7)]},
+                    {"game_type": 1, "banners": [{"id": f"g1_{i}"} for i in range(10)]},
+                ],
+            }
+            with self.assertRaises(ValueError):
+                sync_promocodes.validate_dataset_before_save(path, shrunk)
+
+    def test_lint_banners_enforces_duration_and_catalog_icons(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            icon_rel = "avatars/0/characters/hero.png"
+            icon_abs = os.path.join(tmp, icon_rel)
+            os.makedirs(os.path.dirname(icon_abs), exist_ok=True)
+            with open(icon_abs, "wb") as handle:
+                handle.write(b"png")
+
+            catalog_lookup = {
+                0: {
+                    "герой": {"name_ru": "Герой", "name_en": "Hero", "icon_path": icon_rel},
+                    "hero": {"name_ru": "Герой", "name_en": "Hero", "icon_path": icon_rel},
+                    "без_иконки": {"name_ru": "БезИконки", "name_en": "NoIcon", "icon_path": ""},
+                    "noicon": {"name_ru": "БезИконки", "name_en": "NoIcon", "icon_path": ""},
+                },
+                3: {
+                    "валькирия": {"name_ru": "Валькирия", "name_en": "Valkyrie", "icon_path": icon_rel},
+                    "valkyrie": {"name_ru": "Валькирия", "name_en": "Valkyrie", "icon_path": icon_rel},
+                },
+            }
+            payload = {
+                "schema_version": 1,
+                "games": [
+                    {
+                        "game_type": 0,
+                        "banners": [
+                            {
+                                "id": "b_bad_dur",
+                                "type": "CHARACTER",
+                                "version": "1.0",
+                                "phase": 1,
+                                "start_date": "2020-01-01",
+                                "end_date": "2020-01-05",
+                                "status": "EXPIRED",
+                                "featured_five_stars_ru": ["Герой"],
+                                "featured_five_stars_en": ["Hero"],
+                            },
+                            {
+                                "id": "b_no_icon",
+                                "type": "CHARACTER",
+                                "version": "1.0",
+                                "phase": 2,
+                                "start_date": "2020-01-06",
+                                "end_date": "2020-01-26",
+                                "status": "EXPIRED",
+                                "featured_five_stars_ru": ["БезИконки"],
+                                "featured_five_stars_en": ["NoIcon"],
+                            },
+                        ],
+                    },
+                    {
+                        "game_type": 3,
+                        "banners": [
+                            {
+                                "id": "hi3_ok_63d",
+                                "type": "CHARACTER",
+                                "version": "9.1",
+                                "phase": 1,
+                                "start_date": "2020-01-01",
+                                "end_date": "2020-03-04",
+                                "status": "EXPIRED",
+                                "featured_five_stars_ru": ["Валькирия"],
+                                "featured_five_stars_en": ["Valkyrie"],
+                            }
+                        ],
+                    },
+                ],
+            }
+            with open(os.path.join(tmp, "banners_schedule.json"), "w", encoding="utf-8") as handle:
+                json.dump(payload, handle)
+
+            errors, _warnings = lint_data.lint_banners(tmp, catalog_lookup, "banners_schedule.json")
+            self.assertTrue(any("b_bad_dur" in err and "duration" in err for err in errors))
+            self.assertTrue(any("b_no_icon" in err and "icon_path" in err for err in errors))
+            self.assertFalse(any("hi3_ok_63d" in err for err in errors))
 
 
 if __name__ == "__main__":

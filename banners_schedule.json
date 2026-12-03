@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-03T15:32:48Z",
+  "updated_at": "2026-12-03T16:03:39Z",
   "games": [
     {
       "game_type": 0,
@@ -7112,6 +7112,34 @@
           "source_type": "trusted_api",
           "verification_status": "verified",
           "verified_at": "2026-12-02T08:04:53Z"
+        },
+        {
+          "id": "zzz_3_4_collab",
+          "type": "COLLAB",
+          "version": "3.4",
+          "phase": 2,
+          "start_date": "2027-01-01",
+          "end_date": "2027-01-21",
+          "status": "ANNOUNCED",
+          "featured_five_stars_ru": [
+            "Кафка"
+          ],
+          "featured_five_stars_en": [
+            "Kafka"
+          ],
+          "featured_four_stars_ru": [
+            "Пайпер",
+            "Сет"
+          ],
+          "featured_four_stars_en": [
+            "Piper Wheel",
+            "Seth Lowell"
+          ],
+          "source_url": "https://api.ennead.cc/mihoyo/zenless/calendar",
+          "source_id": "ennead_zenless_3.4_collab",
+          "source_type": "manual_in_game",
+          "verification_status": "verified",
+          "verified_at": "2026-12-03T16:00:00Z"
         }
       ]
     },

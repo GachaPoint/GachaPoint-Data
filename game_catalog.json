@@ -8410,6 +8410,30 @@
           "aliases": [
             "Standard Blocking Technique"
           ]
+        },
+        {
+          "name_ru": "Кафка",
+          "name_en": "Kafka",
+          "rarity": "S",
+          "type": "CHARACTER",
+          "is_standard": false,
+          "icon_path": "avatars/2/characters/kafka.png",
+          "aliases": [
+            "Кафка",
+            "Kafka"
+          ]
+        },
+        {
+          "name_ru": "Requiem Araneae",
+          "name_en": "Requiem Araneae",
+          "rarity": "S",
+          "type": "WEAPON",
+          "is_standard": false,
+          "icon_path": "avatars/2/weapons/requiem_araneae.png",
+          "aliases": [
+            "Requiem Araneae",
+            "A Thousand Silken Threads"
+          ]
         }
       ]
     },

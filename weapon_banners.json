@@ -6879,6 +6879,34 @@
           "source_type": "trusted_api",
           "verification_status": "verified",
           "verified_at": "2026-12-02T08:04:53Z"
+        },
+        {
+          "id": "zzz_weapon_3_4_collab",
+          "type": "WEAPON",
+          "version": "3.4",
+          "phase": 2,
+          "start_date": "2027-01-01",
+          "end_date": "2027-01-21",
+          "status": "ANNOUNCED",
+          "featured_five_stars_ru": [
+            "Requiem Araneae"
+          ],
+          "featured_five_stars_en": [
+            "Requiem Araneae"
+          ],
+          "featured_four_stars_ru": [
+            "Collision Potential",
+            "Standard Blocking Technique"
+          ],
+          "featured_four_stars_en": [
+            "Collision Potential",
+            "Standard Blocking Technique"
+          ],
+          "source_url": "https://api.ennead.cc/mihoyo/zenless/calendar",
+          "source_id": "ennead_zenless_weapon_3.4_collab",
+          "source_type": "manual_in_game",
+          "verification_status": "verified",
+          "verified_at": "2026-12-03T16:00:00Z"
         }
       ]
     },
@@ -7178,5 +7206,5 @@
       ]
     }
   ],
-  "updated_at": "2026-12-03T15:32:48Z"
+  "updated_at": "2026-12-03T16:03:39Z"
 }

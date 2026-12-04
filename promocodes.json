@@ -1,7 +1,155 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T09:46:36Z",
+  "updated_at": "2026-12-04T21:01:13Z",
   "codes": [
+    {
+      "id": "ennead_0_theworldsheloves",
+      "game_type": 0,
+      "code": "THEWORLDSHELOVES",
+      "rewards_description_ru": "100 Камней Истока, 10 Волшебная руда усиления",
+      "rewards_description_en": "100 Primogems, 10 Mystic Enhancement Ore",
+      "reward_types": [
+        "PRIMOGEM",
+        "EXP_MATERIAL"
+      ],
+      "status": "ACTIVE",
+      "expires_at": null,
+      "expiry_confidence": "unknown",
+      "created_at": "2026-12-04T20:59:50Z",
+      "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
+      "source_type": "trusted_api",
+      "verification_status": "verified",
+      "verified_at": "2026-12-04T20:59:50Z",
+      "is_stream": false,
+      "is_active": true
+    },
+    {
+      "id": "ennead_0_cryoarchonafs",
+      "game_type": 0,
+      "code": "CRYOARCHONAFS",
+      "rewards_description_ru": "100 Камней Истока, 5 Опыта героя",
+      "rewards_description_en": "100 Primogems, 5 Hero's Wit",
+      "reward_types": [
+        "PRIMOGEM",
+        "EXP"
+      ],
+      "status": "ACTIVE",
+      "expires_at": null,
+      "expiry_confidence": "unknown",
+      "created_at": "2026-12-04T20:59:50Z",
+      "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
+      "source_type": "trusted_api",
+      "verification_status": "verified",
+      "verified_at": "2026-12-04T20:59:50Z",
+      "is_stream": false,
+      "is_active": true
+    },
+    {
+      "id": "ennead_0_theheadmaid",
+      "game_type": 0,
+      "code": "THEHEADMAID",
+      "rewards_description_ru": "100 Камней Истока, 50 000 Моры",
+      "rewards_description_en": "100 Primogems, 50 000 Mora",
+      "reward_types": [
+        "PRIMOGEM",
+        "MORA"
+      ],
+      "status": "ACTIVE",
+      "expires_at": null,
+      "expiry_confidence": "unknown",
+      "created_at": "2026-12-04T20:59:50Z",
+      "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
+      "source_type": "trusted_api",
+      "verification_status": "verified",
+      "verified_at": "2026-12-04T20:59:50Z",
+      "is_stream": false,
+      "is_active": true
+    },
+    {
+      "id": "ennead_0_khtq9h12zrjo",
+      "game_type": 0,
+      "code": "KHTQ9H12ZRJO",
+      "rewards_description_ru": "60 Камней Истока, 5 Опыта искателя",
+      "rewards_description_en": "60 Primogems, 5 Adventurer's Exp",
+      "reward_types": [
+        "PRIMOGEM",
+        "EXP"
+      ],
+      "status": "ACTIVE",
+      "expires_at": null,
+      "expiry_confidence": "unknown",
+      "created_at": "2026-12-04T20:59:50Z",
+      "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
+      "source_type": "trusted_api",
+      "verification_status": "verified",
+      "verified_at": "2026-12-04T20:59:50Z",
+      "is_stream": false,
+      "is_active": true
+    },
+    {
+      "id": "ennead_0_bddxll2rkd9s",
+      "game_type": 0,
+      "code": "BDDXLL2RKD9S",
+      "rewards_description_ru": "60 Камней Истока, 5 Опыта искателя",
+      "rewards_description_en": "60 Primogems, 5 Adventurer's Exp",
+      "reward_types": [
+        "PRIMOGEM",
+        "EXP"
+      ],
+      "status": "ACTIVE",
+      "expires_at": null,
+      "expiry_confidence": "unknown",
+      "created_at": "2026-12-04T20:59:50Z",
+      "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
+      "source_type": "trusted_api",
+      "verification_status": "verified",
+      "verified_at": "2026-12-04T20:59:50Z",
+      "is_stream": false,
+      "is_active": true
+    },
+    {
+      "id": "ennead_0_ysuqjbohayii",
+      "game_type": 0,
+      "code": "YSUQJBOHAYII",
+      "rewards_description_ru": "60 Камней Истока, 5 Опыта искателя",
+      "rewards_description_en": "60 Primogems, 5 Adventurer's Exp",
+      "reward_types": [
+        "PRIMOGEM",
+        "EXP"
+      ],
+      "status": "ACTIVE",
+      "expires_at": null,
+      "expiry_confidence": "unknown",
+      "created_at": "2026-12-04T20:59:50Z",
+      "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
+      "source_type": "trusted_api",
+      "verification_status": "verified",
+      "verified_at": "2026-12-04T20:59:50Z",
+      "is_stream": false,
+      "is_active": true
+    },
+    {
+      "id": "ennead_0_anastasya",
+      "game_type": 0,
+      "code": "ANASTASYA",
+      "rewards_description_ru": "20 000 Моры, 2 Опыта героя, 2 Волшебная руда усиления",
+      "rewards_description_en": "20 000 Mora, 2 Hero's Wit, 2 Mystic Enhancement Ore",
+      "reward_types": [
+        "MORA",
+        "EXP",
+        "EXP_MATERIAL"
+      ],
+      "status": "ACTIVE",
+      "expires_at": null,
+      "expiry_confidence": "unknown",
+      "created_at": "2026-12-04T20:59:50Z",
+      "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
+      "source_type": "trusted_api",
+      "verification_status": "verified",
+      "verified_at": "2026-12-04T20:59:50Z",
+      "is_stream": false,
+      "is_active": true
+    },
     {
       "id": "ennead_0_qyjwqvri39be",
       "game_type": 0,
@@ -19,7 +167,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "is_stream": false,
       "is_active": true
     },
@@ -40,7 +188,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "is_stream": false,
       "is_active": true
     },
@@ -61,7 +209,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "is_stream": false,
       "is_active": true
     },
@@ -82,7 +230,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "is_stream": false,
       "is_active": true
     },
@@ -103,7 +251,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "is_stream": false,
       "is_active": true
     },
@@ -126,7 +274,7 @@
       "is_active": true,
       "verification_status": "verified",
       "expiry_confidence": "unknown",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "source_type": "trusted_api",
       "checked_note": "",
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes"
@@ -148,7 +296,7 @@
       "expires_at": null,
       "verification_status": "verified",
       "expiry_confidence": "unknown",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "source_type": "trusted_api",
       "checked_note": "",
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes"
@@ -172,7 +320,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "is_stream": false,
       "is_active": true
     },
@@ -217,6 +365,27 @@
       "expiry_confidence": "official"
     },
     {
+      "id": "ennead_1_7b4vu9ssyevt",
+      "game_type": 1,
+      "code": "7B4VU9SSYEVT",
+      "rewards_description_ru": "50 Звёздного нефрита, 10 000 Кредитов",
+      "rewards_description_en": "50 Stellar Jade, 10 000 Credits",
+      "reward_types": [
+        "JADE",
+        "CREDIT"
+      ],
+      "status": "ACTIVE",
+      "expires_at": null,
+      "expiry_confidence": "unknown",
+      "created_at": "2026-12-04T20:59:50Z",
+      "source_url": "https://api.ennead.cc/mihoyo/starrail/codes",
+      "source_type": "trusted_api",
+      "verification_status": "verified",
+      "verified_at": "2026-12-04T20:59:50Z",
+      "is_stream": false,
+      "is_active": true
+    },
+    {
       "id": "ennead_1_aeonaha",
       "game_type": 1,
       "code": "AEONAHA",
@@ -233,7 +402,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/starrail/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "is_stream": false,
       "is_active": true
     },
@@ -360,6 +529,27 @@
       "verified_at": "2026-12-02T06:02:11Z"
     },
     {
+      "id": "ennead_2_return2zzz",
+      "game_type": 2,
+      "code": "RETURN2ZZZ",
+      "rewards_description_ru": "60 Полихромов, 6 666 Денни",
+      "rewards_description_en": "60 Polychromes, 6 666 Dennies",
+      "reward_types": [
+        "POLYCHROME",
+        "DENNY"
+      ],
+      "status": "ACTIVE",
+      "expires_at": null,
+      "expiry_confidence": "unknown",
+      "created_at": "2026-12-04T20:59:50Z",
+      "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
+      "source_type": "trusted_api",
+      "verification_status": "verified",
+      "verified_at": "2026-12-04T20:59:50Z",
+      "is_stream": false,
+      "is_active": true
+    },
+    {
       "id": "scraped_2_inkshift34",
       "game_type": 2,
       "code": "INKSHIFT34",
@@ -376,7 +566,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "is_stream": false,
       "is_active": true
     },
@@ -397,7 +587,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "is_stream": false,
       "is_active": true
     },
@@ -418,7 +608,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "is_stream": false,
       "is_active": true
     },
@@ -439,7 +629,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "is_stream": false,
       "is_active": true
     },
@@ -459,7 +649,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "is_stream": false,
       "is_active": true,
       "source_id": "167509"
@@ -503,7 +693,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "is_stream": false,
       "is_active": true
     },
@@ -524,7 +714,7 @@
       "verification_status": "verified",
       "expiry_confidence": "unknown",
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "source_type": "trusted_api"
     },
     {
@@ -544,7 +734,7 @@
       "verification_status": "verified",
       "expiry_confidence": "unknown",
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "source_type": "trusted_api"
     },
     {
@@ -564,7 +754,7 @@
       "verification_status": "verified",
       "expiry_confidence": "unknown",
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "source_type": "trusted_api"
     },
     {
@@ -584,7 +774,7 @@
       "verification_status": "verified",
       "expiry_confidence": "unknown",
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "source_type": "trusted_api"
     },
     {
@@ -604,7 +794,7 @@
       "verification_status": "verified",
       "expiry_confidence": "unknown",
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "source_type": "trusted_api"
     },
     {
@@ -625,7 +815,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-04T09:45:13Z",
+      "verified_at": "2026-12-04T20:59:50Z",
       "is_stream": false,
       "is_active": true
     },

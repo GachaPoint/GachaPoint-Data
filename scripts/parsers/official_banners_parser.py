@@ -60,6 +60,13 @@ HSR_ANN_CONTENT_URL = (
 CONTENT_API = "https://sg-public-api-static.hoyoverse.com/content_v2_user/app/{app}/getContentList"
 CONTENT_DETAIL_API = "https://sg-public-api-static.hoyoverse.com/content_v2_user/app/{app}/getContent"
 
+GENSHIN_APP = "a1b1f9d3315447cc"
+GENSHIN_CHANNEL = "395"
+GENSHIN_HOYOLAB_LIST = (
+    "https://bbs-api-os.hoyolab.com/community/post/wapi/getNewsList"
+    "?gids=2&type=1&page_size=50&client_type=4"
+)
+
 ZZZ_APP = "3e9196a4b9274bd7"
 ZZZ_CHANNEL = "288"
 ZZZ_SITE = "https://zenless.hoyoverse.com/en-us/news/detail/{id}"
@@ -313,6 +320,13 @@ def auto_register_catalog_character(
     return new_item
 
 
+def _is_four_star_item(item: Optional[Dict[str, Any]]) -> bool:
+    if not item:
+        return False
+    rarity = str(item.get("rarity") or "").strip().upper()
+    return rarity.startswith("4") or rarity == "A"
+
+
 def _resolve_featured_pairs(
     names: List[str],
     game_lookup: Dict[str, Dict[str, Any]],
@@ -320,11 +334,19 @@ def _resolve_featured_pairs(
     game_type: int,
     version: str,
     phase: int,
+    require_four_star: bool = False,
+    exclude_ru: Optional[List[str]] = None,
+    exclude_en: Optional[List[str]] = None,
 ) -> Tuple[List[str], List[str]]:
     ru_list: List[str] = []
     en_list: List[str] = []
+    ex_ru = {normalize_name(x) for x in (exclude_ru or [])}
+    ex_en = {normalize_name(x) for x in (exclude_en or [])}
     for name in names:
         item = resolve_item(name, game_lookup, expected_type=reg_item_type)
+        if require_four_star:
+            if not _is_four_star_item(item):
+                continue
         if not item:
             print(
                 f"[Warning] Unresolved catalog {reg_item_type} '{name}' "
@@ -340,6 +362,8 @@ def _resolve_featured_pairs(
             continue
         ru = ru or en
         en = en or ru
+        if normalize_name(ru) in ex_ru or normalize_name(en) in ex_en:
+            continue
         if ru not in ru_list and en not in en_list:
             ru_list.append(ru)
             en_list.append(en)
@@ -362,6 +386,7 @@ def make_banner(
     verification_status: str = "verified",
     banner_type: str = "CHARACTER",
     banner_id: Optional[str] = None,
+    source_priority: Optional[int] = None,
 ) -> Optional[Dict[str, Any]]:
     game_lookup = catalog_lookup.get(game_type, {})
     reg_item_type = "WEAPON" if banner_type.upper() == "WEAPON" else "CHARACTER"
@@ -369,7 +394,15 @@ def make_banner(
         five_names, game_lookup, reg_item_type, game_type, version, phase
     )
     four_ru, four_en = _resolve_featured_pairs(
-        four_names, game_lookup, reg_item_type, game_type, version, phase
+        four_names,
+        game_lookup,
+        reg_item_type,
+        game_type,
+        version,
+        phase,
+        require_four_star=True,
+        exclude_ru=five_ru,
+        exclude_en=five_en,
     )
 
     if not five_ru:
@@ -386,7 +419,7 @@ def make_banner(
     if not source_id:
         source_id = banner_id
 
-    return {
+    banner_obj = {
         "id": banner_id,
         "type": banner_type.upper(),
         "game_type": game_type,
@@ -405,6 +438,9 @@ def make_banner(
         "verification_status": verification_status,
         "verified_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
+    if source_priority is not None:
+        banner_obj["_source_priority"] = source_priority
+    return banner_obj
 
 
 def parse_date(value: str) -> Optional[str]:
@@ -443,26 +479,278 @@ def parse_genshin_dates(content: str, patch_start: str) -> Tuple[Optional[str], 
     dates = DATE_RE.findall(content or "")
     if not dates:
         return None, None
-    if re.search(r"After the Version\s+\d+\.\d+\s+update", content[:600], re.IGNORECASE) or len(dates) == 1:
+    if re.search(r"After the Version\s+\d+\.\d+\s+update", content[:1200], re.IGNORECASE) or len(dates) == 1:
         end_date = parse_date("/".join(dates[-1]))
-        return (patch_start, end_date) if end_date else (None, None)
+        if not patch_start or not end_date or end_date <= patch_start:
+            return None, None
+        return patch_start, end_date
     start_date = parse_date("/".join(dates[0]))
     end_date = parse_date("/".join(dates[1]))
-    return (start_date, end_date) if (start_date and end_date) else (None, None)
+    if not start_date or not end_date or end_date <= start_date:
+        return None, None
+    return start_date, end_date
+
+
+def _fetch_genshin_hoyolab_posts(lang: str) -> List[Dict[str, Any]]:
+    payload = fetch_json(GENSHIN_HOYOLAB_LIST, lang=lang)
+    return payload.get("data", {}).get("list", []) or []
+
+
+def _add_days(date_str: str, days: int) -> str:
+    return (datetime.strptime(date_str, "%Y-%m-%d") + timedelta(days=days)).strftime("%Y-%m-%d")
+
+
+def _extract_genshin_patch_dates(
+    title: str,
+    content: str,
+    fallback_start: Optional[str] = None,
+) -> Optional[Dict[str, str]]:
+    text = content or ""
+    title_lower = title.lower()
+    if "special program" in title_lower or "trailer" in title_lower:
+        launch_match = re.search(
+            r"(?:Version\s+\d+\.\d+[^.\n]{0,80}(?:available|released|launches?|begins?|starts?|update)\s+(?:on|after)?\s*)"
+            r"(\d{4}[/-]\d{1,2}[/-]\d{1,2})",
+            text,
+            re.IGNORECASE,
+        )
+        if launch_match:
+            start_d = parse_date(launch_match.group(1))
+            if start_d:
+                return {"start_date": start_d, "end_date": _add_days(start_d, 42)}
+        month_launch = re.search(
+            r"(?:Version\s+\d+\.\d+[^.\n]{0,80}(?:available|released|launches?|begins?|starts?|update)\s+(?:on|after)?\s*)"
+            r"([A-Za-z]+\s+\d{1,2},?\s+\d{4})",
+            text,
+            re.IGNORECASE,
+        )
+        if month_launch:
+            start_d = parse_date(month_launch.group(1))
+            if start_d:
+                return {"start_date": start_d, "end_date": _add_days(start_d, 42)}
+        return None
+    dates = [parse_date("/".join(d)) for d in DATE_RE.findall(text)]
+    dates = [d for d in dates if d]
+    if "update details" in title_lower or "update maintenance" in title_lower:
+        if len(dates) >= 2:
+            d0 = datetime.strptime(dates[0], "%Y-%m-%d")
+            d1 = datetime.strptime(dates[1], "%Y-%m-%d")
+            if 20 <= (d1 - d0).days <= 55:
+                return {"start_date": dates[0], "end_date": dates[1]}
+        if fallback_start:
+            end = dates[-1] if dates and dates[-1] > fallback_start else _add_days(fallback_start, 42)
+            return {"start_date": fallback_start, "end_date": end}
+    launch_match = re.search(
+        r"(?:Version\s+\d+\.\d+[^.\n]{0,80}(?:available|released|launches?|begins?|starts?|update)\s+(?:on|after)?\s*)"
+        r"(\d{4}[/-]\d{1,2}[/-]\d{1,2})",
+        text,
+        re.IGNORECASE,
+    )
+    if launch_match:
+        start_d = parse_date(launch_match.group(1))
+        if start_d:
+            return {"start_date": start_d, "end_date": _add_days(start_d, 42)}
+    month_launch = re.search(
+        r"(?:Version\s+\d+\.\d+[^.\n]{0,80}(?:available|released|launches?|begins?|starts?|update)\s+(?:on|after)?\s*)"
+        r"([A-Za-z]+\s+\d{1,2},?\s+\d{4})",
+        text,
+        re.IGNORECASE,
+    )
+    if month_launch:
+        start_d = parse_date(month_launch.group(1))
+        if start_d:
+            return {"start_date": start_d, "end_date": _add_days(start_d, 42)}
+    if len(dates) >= 2:
+        d0 = datetime.strptime(dates[0], "%Y-%m-%d")
+        d1 = datetime.strptime(dates[1], "%Y-%m-%d")
+        if 28 <= (d1 - d0).days <= 55:
+            return {"start_date": dates[0], "end_date": dates[1]}
+    return None
+
+
+def _split_genshin_wish_blocks(content: str) -> List[Tuple[str, str]]:
+    pattern = re.compile(
+        r"(?:Character Event Wish(?:-2)?|Epitome Invocation|Chronicled Wish)\s*[\"':]",
+        re.IGNORECASE,
+    )
+    matches = list(pattern.finditer(content or ""))
+    if len(matches) <= 1:
+        return [("", content or "")]
+    blocks: List[Tuple[str, str]] = []
+    for idx, m in enumerate(matches):
+        start = m.start()
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(content)
+        blocks.append((m.group(0), content[start:end]))
+    return blocks
+
+
+def _extract_genshin_candidates_from_post(
+    title: str,
+    content: str,
+    source_id: str,
+    source_url: str,
+    patches: Dict[str, Dict[str, str]],
+    catalog_lookup: Dict[int, Dict[str, Dict[str, Any]]],
+    priority: int,
+) -> List[Dict[str, Any]]:
+    results: List[Dict[str, Any]] = []
+    if "events overview" in title.lower():
+        return results
+    version_match = VERSION_RE.search(content) or VERSION_RE.search(title)
+    version = version_match.group(1) if version_match else None
+    is_weapon_title = "Epitome Invocation" in title
+    is_chronicle_title = "Chronicled Wish" in title
+
+    phase_sections = list(
+        re.finditer(
+            r"(?:^|\n|\s)(?:Phase\s+(I{1,2}|1|2)|(?:First|Second)\s+Half)\b([\s\S]*?)"
+            r"(?=(?:\n|\s)(?:Phase\s+(?:I{1,2}|1|2)|(?:First|Second)\s+Half)\b|$)",
+            content or "",
+            re.IGNORECASE,
+        )
+    )
+    if not is_weapon_title and not is_chronicle_title and "Event Wish" not in title and len(phase_sections) >= 2 and version:
+        patch_info = patches.get(version)
+        patch_start = patch_info["start_date"] if patch_info else ""
+        for sec in phase_sections:
+            marker = sec.group(0).strip().upper()
+            p_num = 2 if ("II" in marker or "2" in marker or "SECOND" in marker) else 1
+            sec_text = sec.group(2)
+            s_date, e_date = parse_genshin_dates(sec_text, patch_start if p_num == 1 else "")
+            if (not s_date or not e_date) and patch_start:
+                s_date = patch_start if p_num == 1 else _add_days(patch_start, 21)
+                e_date = _add_days(s_date, 21)
+            if not s_date or not e_date:
+                continue
+            names = GS_CHAR_RE.findall(sec_text)
+            five_names: List[str] = []
+            four_names: List[str] = []
+            if names:
+                for idx_n, entry in enumerate(names):
+                    n_val = entry[1].strip()
+                    cat_item = resolve_item(n_val, catalog_lookup.get(0, {}), expected_type="CHARACTER")
+                    if _is_four_star_item(cat_item):
+                        if n_val not in four_names and n_val not in five_names:
+                            four_names.append(n_val)
+                    elif cat_item is not None or idx_n == 0:
+                        if n_val not in five_names:
+                            five_names.append(n_val)
+            else:
+                for m in re.finditer(r"5[★-]\s*(?:Star\s+)?(?:Character\s+)?([A-Z][A-Za-z0-9'. -]+?)(?:\s*\(|,|\n|$)", sec_text, re.IGNORECASE):
+                    n_val = m.group(1).strip()
+                    if n_val and n_val not in five_names:
+                        five_names.append(n_val)
+            if five_names:
+                results.append({
+                    "version": version,
+                    "phase_hint": p_num,
+                    "start_date": s_date,
+                    "end_date": e_date,
+                    "five_names": five_names,
+                    "four_names": four_names,
+                    "source_id": source_id,
+                    "source_url": source_url,
+                    "is_chronicle": False,
+                    "is_weapon": False,
+                    "priority": priority,
+                })
+        return results
+
+    wish_blocks = _split_genshin_wish_blocks(content) if (priority == 1 and "Event Wish" in title) else [("", content)]
+    for block_header, block_text in wish_blocks:
+        is_weapon = is_weapon_title or ("epitome invocation" in block_header.lower())
+        is_chronicle = is_chronicle_title or ("chronicled wish" in block_header.lower())
+        block_ver_match = VERSION_RE.search(block_text) or version_match
+        block_ver = block_ver_match.group(1) if block_ver_match else version
+        patch = patches.get(block_ver) if block_ver else None
+        patch_start = patch["start_date"] if patch else ""
+        start_date, end_date = parse_genshin_dates(block_text, patch_start)
+        if not start_date or not end_date:
+            continue
+
+        if not block_ver:
+            for v, p_info in patches.items():
+                p_s = p_info.get("start_date", "")
+                p_e = p_info.get("end_date", "")
+                if p_s and p_e and p_s <= start_date <= p_e and p_s <= end_date <= p_e:
+                    block_ver = v
+                    break
+        if not block_ver:
+            continue
+
+        if is_weapon:
+            weapon_block = block_text.split("● During this event wish")[0]
+            five_weapons: List[str] = []
+            four_weapons: List[str] = []
+            for w_name, _w_kind in GS_WEAPON_RE.findall(weapon_block):
+                clean_w = w_name.strip()
+                if not clean_w:
+                    continue
+                cat_w = resolve_item(clean_w, catalog_lookup.get(0, {}), expected_type="WEAPON")
+                rarity_w = (cat_w or {}).get("rarity", "")
+                if "4" in str(rarity_w):
+                    if clean_w not in four_weapons:
+                        four_weapons.append(clean_w)
+                elif "5" in str(rarity_w):
+                    if clean_w not in five_weapons:
+                        five_weapons.append(clean_w)
+                elif len(five_weapons) < 2:
+                    if clean_w not in five_weapons:
+                        five_weapons.append(clean_w)
+            if five_weapons:
+                results.append({
+                    "version": block_ver,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                    "five_names": five_weapons,
+                    "four_names": four_weapons,
+                    "source_id": source_id,
+                    "source_url": source_url,
+                    "is_chronicle": False,
+                    "is_weapon": True,
+                    "priority": priority,
+                })
+            continue
+
+        names = GS_CHAR_RE.findall(block_text)
+        if not names:
+            continue
+        five_names = []
+        four_names = []
+        if is_chronicle:
+            for entry in names:
+                name = entry[1]
+                cat_item = resolve_item(name, catalog_lookup.get(0, {}), expected_type="CHARACTER")
+                if not _is_four_star_item(cat_item) and name not in five_names:
+                    five_names.append(name)
+        else:
+            five_names = [names[0][1]]
+            for entry in names[1:]:
+                name = entry[1]
+                cat_item = resolve_item(name, catalog_lookup.get(0, {}), expected_type="CHARACTER")
+                if _is_four_star_item(cat_item) and name not in five_names and name not in four_names:
+                    four_names.append(name)
+
+        if five_names:
+            results.append({
+                "version": block_ver,
+                "start_date": start_date,
+                "end_date": end_date,
+                "five_names": five_names,
+                "four_names": four_names,
+                "source_id": source_id,
+                "source_url": source_url,
+                "is_chronicle": is_chronicle,
+                "is_weapon": False,
+                "priority": priority,
+            })
+    return results
 
 
 def parse_genshin_data(
     catalog_lookup: Dict[int, Dict[str, Dict[str, Any]]],
     catalog_path: Optional[str] = None,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Dict[str, str]]]:
-    payload = fetch_json(GENSHIN_ANN_URL, lang="en-us")
-    announcements = payload.get("data", {}).get("list", [])
-    list_payload = fetch_json(GENSHIN_ANN_LIST_URL, lang="en-us")
-    metadata: Dict[int, Dict[str, Any]] = {}
-    for group in list_payload.get("data", {}).get("list", []):
-        for item in group.get("list", []):
-            metadata[int(item.get("ann_id", 0))] = item
-
     patches: Dict[str, Dict[str, str]] = {}
     existing_phases: Dict[Tuple[str, int], Dict[str, str]] = {}
     if catalog_path and os.path.exists(catalog_path):
@@ -490,6 +778,82 @@ def parse_genshin_data(
             except Exception:
                 pass
 
+    source_errors: List[Exception] = []
+    news_posts: List[Tuple[str, str, str, str]] = []
+
+    try:
+        content_items = fetch_content_list(GENSHIN_APP, GENSHIN_CHANNEL, "en-us", max_pages=2)
+        for entry in content_items:
+            title = entry.get("sTitle", "") or ""
+            title_lower = title.lower()
+            if not any(
+                kw in title_lower
+                for kw in ("event wish", "epitome invocation", "chronicled wish", "update details", "special program", "version preview")
+            ):
+                continue
+            info_id = str(entry.get("iInfoId", ""))
+            if not info_id:
+                continue
+            detail = fetch_content_detail(GENSHIN_APP, info_id, "en-us")
+            text = strip_html(detail.get("sContent", "") or "")
+            if not text:
+                continue
+            fallback_start = parse_date(str(detail.get("dtStartTime", "") or entry.get("dtStartTime", "")))
+            v_match = VERSION_RE.search(text) or VERSION_RE.search(title)
+            if v_match and v_match.group(1) not in patches:
+                extracted_patch = _extract_genshin_patch_dates(title, text, fallback_start=fallback_start)
+                if extracted_patch:
+                    patches[v_match.group(1)] = extracted_patch
+            news_posts.append((title, text, info_id, GENSHIN_DETAIL.format(id=info_id)))
+    except Exception as err:
+        source_errors.append(err)
+
+    try:
+        hoyolab_items = _fetch_genshin_hoyolab_posts("en-us")
+        for entry in hoyolab_items:
+            post = entry.get("post", {}) or {}
+            subject = post.get("subject", "") or ""
+            subj_lower = subject.lower()
+            if not any(
+                kw in subj_lower
+                for kw in ("event wish", "epitome invocation", "chronicled wish", "update details", "special program", "version preview")
+            ):
+                continue
+            post_id = str(post.get("post_id", ""))
+            if not post_id:
+                continue
+            detail = fetch_json(
+                f"{HSR_HOYOLAB_POST}?{urllib.parse.urlencode({'post_id': post_id})}",
+                lang="en-us",
+            )
+            post_obj = detail.get("data", {}).get("post", {}).get("post", {}) or {}
+            text = extract_hoyolab_text(post_obj)
+            if not text:
+                continue
+            v_match = VERSION_RE.search(text) or VERSION_RE.search(subject)
+            if v_match and v_match.group(1) not in patches:
+                extracted_patch = _extract_genshin_patch_dates(subject, text)
+                if extracted_patch:
+                    patches[v_match.group(1)] = extracted_patch
+            news_posts.append((subject, text, post_id, HSR_ARTICLE.format(id=post_id)))
+    except Exception as err:
+        source_errors.append(err)
+
+    announcements: List[Dict[str, Any]] = []
+    metadata: Dict[int, Dict[str, Any]] = {}
+    try:
+        payload = fetch_json(GENSHIN_ANN_URL, lang="en-us")
+        announcements = payload.get("data", {}).get("list", [])
+        list_payload = fetch_json(GENSHIN_ANN_LIST_URL, lang="en-us")
+        for group in list_payload.get("data", {}).get("list", []):
+            for item in group.get("list", []):
+                metadata[int(item.get("ann_id", 0))] = item
+    except Exception as err:
+        source_errors.append(err)
+
+    if len(source_errors) >= 3:
+        raise source_errors[-1]
+
     for item in metadata.values():
         title = item.get("title", "") or ""
         match = re.search(r"Version\s+(\d+\.\d+)\s+Update Details", title, re.IGNORECASE)
@@ -498,130 +862,78 @@ def parse_genshin_data(
         version = match.group(1)
         start = parse_date(str(item.get("start_time", "")))
         end = parse_date(str(item.get("end_time", "")))
-        if start and end and version not in patches:
+        if start and end:
             patches[version] = {"start_date": start, "end_date": end}
 
+    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     candidates: List[Dict[str, Any]] = []
+    for title, text, src_id, src_url in news_posts:
+        for cand in _extract_genshin_candidates_from_post(
+            title, text, src_id, src_url, patches, catalog_lookup, priority=1
+        ):
+            if cand.get("end_date") and cand["end_date"] >= today_str:
+                candidates.append(cand)
+
     for item in announcements:
         title = item.get("title", "") or ""
         if "Event Wish" not in title:
             continue
-        is_weapon = "Epitome Invocation" in title
-        is_chronicle = "Chronicled Wish" in title
+        src_id = str(item.get("ann_id", ""))
+        src_url = GENSHIN_DETAIL.format(id=src_id) if src_id else GENSHIN_SITE
         content = strip_html(item.get("content", "") or "")
-        version_match = VERSION_RE.search(content) or VERSION_RE.search(title)
-        version = version_match.group(1) if version_match else None
-
-        patch = patches.get(version) if version else None
-        patch_start = patch["start_date"] if patch else ""
-        start_date, end_date = parse_genshin_dates(content, patch_start)
-        if not start_date or not end_date:
-            continue
-
-        if not version:
-            for v, p_info in patches.items():
-                p_s = p_info.get("start_date", "")
-                p_e = p_info.get("end_date", "")
-                if p_s and p_e and p_s <= start_date <= p_e and p_s <= end_date <= p_e:
-                    version = v
-                    break
-        if not version:
-            continue
-
-        if is_weapon:
-            weapon_block = content.split("● During this event wish")[0]
-            five_weapons: List[str] = []
-            four_weapons: List[str] = []
-            for w_name, _w_kind in GS_WEAPON_RE.findall(weapon_block):
-                clean_w = w_name.strip()
-                if not clean_w:
-                    continue
-                cat_w = resolve_item(clean_w, catalog_lookup.get(0, {}))
-                rarity_w = (cat_w or {}).get("rarity", "")
-                if "4" in str(rarity_w):
-                    if clean_w not in four_weapons:
-                        four_weapons.append(clean_w)
-                elif "5" in str(rarity_w):
-                    if clean_w not in five_weapons:
-                        five_weapons.append(clean_w)
-                elif len(five_weapons) < 2:
-                    if clean_w not in five_weapons:
-                        five_weapons.append(clean_w)
-                elif clean_w not in four_weapons:
-                    four_weapons.append(clean_w)
-            if five_weapons:
-                candidates.append({
-                    "version": version,
-                    "start_date": start_date,
-                    "end_date": end_date,
-                    "five_names": five_weapons,
-                    "four_names": four_weapons,
-                    "source_id": str(item.get("ann_id", "")),
-                    "is_chronicle": False,
-                    "is_weapon": True,
-                })
-            continue
-
-        names = GS_CHAR_RE.findall(content)
-        if not names:
-            continue
-        five_names = []
-        if is_chronicle:
-            for entry in names:
-                name = entry[1]
-                if name not in five_names:
-                    five_names.append(name)
-        else:
-            five_names = [names[0][1]]
-        four_names = []
-        if not is_chronicle:
-            for entry in names[1:]:
-                name = entry[1]
-                if name not in five_names and name not in four_names:
-                    four_names.append(name)
-
-        candidates.append({
-            "version": version,
-            "start_date": start_date,
-            "end_date": end_date,
-            "five_names": five_names,
-            "four_names": four_names,
-            "source_id": str(item.get("ann_id", "")),
-            "is_chronicle": is_chronicle,
-        })
+        candidates.extend(
+            _extract_genshin_candidates_from_post(
+                title, content, src_id, src_url, patches, catalog_lookup, priority=2
+            )
+        )
 
     banners: List[Dict[str, Any]] = []
     regular_candidates = [c for c in candidates if not c.get("is_chronicle") and not c.get("is_weapon")]
     chronicle_candidates = [c for c in candidates if c.get("is_chronicle")]
     weapon_candidates = [c for c in candidates if c.get("is_weapon")]
 
-    for cand in weapon_candidates:
-        source_id = cand["source_id"]
-        source_url = GENSHIN_DETAIL.format(id=source_id) if source_id else GENSHIN_SITE
-        w_phase = 1
+    weapon_by_slot: Dict[Tuple[str, int], Dict[str, Any]] = {}
+    for cand in sorted(weapon_candidates, key=lambda x: (x["priority"], x["version"], x["start_date"])):
         ver = cand["version"]
-        for (ev, ep), ex_info in existing_phases.items():
-            if ev == ver and (ex_info["start_date"] == cand["start_date"] or ex_info["end_date"] == cand["end_date"]):
-                w_phase = ep
-                break
-        else:
-            if (ver, 1) in existing_phases and cand["start_date"] >= existing_phases[(ver, 1)]["end_date"]:
-                w_phase = 2
+        w_phase = cand.get("phase_hint") or 1
+        if not cand.get("phase_hint"):
+            for (ev, ep), ex_info in existing_phases.items():
+                if ev == ver and (ex_info["start_date"] == cand["start_date"] or ex_info["end_date"] == cand["end_date"]):
+                    w_phase = ep
+                    break
+            else:
+                if (ver, 1) in existing_phases and cand["start_date"] >= existing_phases[(ver, 1)]["end_date"]:
+                    w_phase = 2
+        slot = (ver, w_phase)
+        existing_c = weapon_by_slot.get(slot)
+        if existing_c is None or cand["priority"] >= existing_c["priority"]:
+            weapon_by_slot[slot] = cand
+
+    for (ver, w_phase), cand in sorted(weapon_by_slot.items()):
+        source_id = cand["source_id"]
+        source_url = cand.get("source_url") or (GENSHIN_DETAIL.format(id=source_id) if source_id else GENSHIN_SITE)
         wb = make_banner(
             0, ver, w_phase, cand["start_date"], cand["end_date"],
             cand["five_names"], cand["four_names"],
             source_url, source_id, catalog_lookup,
             catalog_path=catalog_path,
             banner_type="WEAPON",
+            source_priority=cand["priority"],
         )
         if wb:
             banners.append(wb)
 
-    for cand in chronicle_candidates:
-        source_id = cand["source_id"]
-        source_url = GENSHIN_DETAIL.format(id=source_id) if source_id else GENSHIN_SITE
-        c_phase = 1
+    chronicle_by_ver: Dict[str, Dict[str, Any]] = {}
+    for cand in sorted(chronicle_candidates, key=lambda x: (x["priority"], x["version"], x["start_date"])):
         ver = cand["version"]
+        existing_c = chronicle_by_ver.get(ver)
+        if existing_c is None or cand["priority"] >= existing_c["priority"]:
+            chronicle_by_ver[ver] = cand
+
+    for ver, cand in sorted(chronicle_by_ver.items()):
+        source_id = cand["source_id"]
+        source_url = cand.get("source_url") or (GENSHIN_DETAIL.format(id=source_id) if source_id else GENSHIN_SITE)
+        c_phase = 1
         if (ver, 1) in existing_phases:
             ex_e = existing_phases[(ver, 1)]["end_date"]
             if cand["start_date"] >= ex_e:
@@ -633,12 +945,13 @@ def parse_genshin_data(
             catalog_path=catalog_path,
             banner_type="CHRONICLED",
             banner_id=f"genshin_{cand['version'].replace('.', '_')}_chronicled",
+            source_priority=cand["priority"],
         )
         if b:
             banners.append(b)
 
     grouped: Dict[Tuple[str, str], Dict[str, Any]] = {}
-    for candidate in regular_candidates:
+    for candidate in sorted(regular_candidates, key=lambda x: (x["priority"], x["version"], x["start_date"])):
         ver = candidate["version"]
         s_date = candidate["start_date"]
         e_date = candidate["end_date"]
@@ -649,30 +962,54 @@ def parse_genshin_data(
             if e_date == ex_e or abs((datetime.strptime(s_date, "%Y-%m-%d") - datetime.strptime(ex_s, "%Y-%m-%d")).days) <= 1:
                 s_date = ex_s
 
-        key = (ver, s_date)
-        target = grouped.setdefault(key, {
-            "version": ver,
-            "start_date": s_date,
-            "end_date": e_date,
-            "five_names": [],
-            "four_names": [],
-            "source_ids": [],
-        })
-        for name in candidate["five_names"]:
-            if name not in target["five_names"]:
-                target["five_names"].append(name)
-        for name in candidate["four_names"]:
-            if name not in target["four_names"]:
-                target["four_names"].append(name)
-        target["source_ids"].append(candidate["source_id"])
+        matched_key = None
+        for (gv, gs), gdata in grouped.items():
+            if gv == ver and (gs == s_date or abs((datetime.strptime(s_date, "%Y-%m-%d") - datetime.strptime(gs, "%Y-%m-%d")).days) <= 1):
+                matched_key = (gv, gs)
+                break
 
-    for (version, start_date), data in grouped.items():
-        matched_phase = None
-        for (ev, ep), ex_info in existing_phases.items():
-            if ev == version:
-                if ex_info["start_date"] == start_date or ex_info["end_date"] == data["end_date"]:
-                    matched_phase = ep
-                    break
+        if matched_key is None:
+            key = (ver, s_date)
+            grouped[key] = {
+                "version": ver,
+                "start_date": s_date,
+                "end_date": e_date,
+                "phase_hint": candidate.get("phase_hint"),
+                "five_names": list(candidate["five_names"]),
+                "four_names": list(candidate["four_names"]),
+                "source_ids": [candidate["source_id"]],
+                "source_url": candidate.get("source_url", ""),
+                "priority": candidate["priority"],
+            }
+        else:
+            target = grouped[matched_key]
+            if candidate["priority"] > target["priority"]:
+                target["start_date"] = s_date
+                target["end_date"] = e_date
+                target["five_names"] = list(candidate["five_names"])
+                target["four_names"] = list(candidate["four_names"])
+                target["source_ids"] = [candidate["source_id"]]
+                target["source_url"] = candidate.get("source_url", "")
+                target["priority"] = candidate["priority"]
+            else:
+                for name in candidate["five_names"]:
+                    if name not in target["five_names"]:
+                        target["five_names"].append(name)
+                for name in candidate["four_names"]:
+                    if name not in target["four_names"]:
+                        target["four_names"].append(name)
+                if candidate["source_id"] not in target["source_ids"]:
+                    target["source_ids"].append(candidate["source_id"])
+
+    for (version, _), data in sorted(grouped.items(), key=lambda kv: (kv[1]["version"], kv[1]["start_date"])):
+        start_date = data["start_date"]
+        matched_phase = data.get("phase_hint")
+        if not matched_phase:
+            for (ev, ep), ex_info in existing_phases.items():
+                if ev == version:
+                    if ex_info["start_date"] == start_date or ex_info["end_date"] == data["end_date"]:
+                        matched_phase = ep
+                        break
         if matched_phase:
             phase = matched_phase
         else:
@@ -682,13 +1019,15 @@ def parse_genshin_data(
             ]
             phase = (max(prev_phases) + 1) if prev_phases else 1
 
+        existing_phases[(version, phase)] = {"start_date": start_date, "end_date": data["end_date"]}
         source_ids = data["source_ids"]
-        source_url = GENSHIN_DETAIL.format(id=source_ids[0]) if source_ids else GENSHIN_SITE
+        source_url = data.get("source_url") or (GENSHIN_DETAIL.format(id=source_ids[0]) if source_ids else GENSHIN_SITE)
         banner = make_banner(
             0, version, phase, start_date, data["end_date"],
             data["five_names"], data["four_names"],
             source_url, ",".join(source_ids), catalog_lookup,
             catalog_path=catalog_path,
+            source_priority=data["priority"],
         )
         if banner:
             banners.append(banner)

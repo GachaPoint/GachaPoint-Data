@@ -71,12 +71,21 @@ try:
     from scripts.parsers.official_banners_parser import (
         parse_all_official_data,
         load_catalog_lookup,
+        resolve_item,
     )
 except ImportError:
     def parse_all_official_data(catalog_path):
         return {"banners": [], "patches": {}, "errors": {}}
     def load_catalog_lookup(catalog_path):
         return {}
+    def resolve_item(name, game_lookup, expected_type=None):
+        return None
+
+try:
+    from scripts.tools.add_entity import add_catalog_entity
+except ImportError:
+    def add_catalog_entity(*args, **kwargs):
+        return False
 
 try:
     from scripts.parsers.official_codes_parser import verify_candidates
@@ -1020,7 +1029,7 @@ def import_scraped_banners(data: dict, scraped_banners: List[Dict[str, Any]]) ->
 
     for b in scraped_banners:
         gt = b.get("game_type", 0)
-        payload = {k: v for k, v in b.items() if k not in ("game_type", "_full_patch_duration")}
+        payload = {k: v for k, v in b.items() if k not in ("game_type", "_full_patch_duration", "_source_priority")}
         if gt not in game_dict:
             new_g = {"game_type": gt, "banners": []}
             games.append(new_g)
@@ -1062,6 +1071,9 @@ def import_scraped_banners(data: dict, scraped_banners: List[Dict[str, Any]]) ->
         ]
         is_match_official = match.get("source_type") == "official"
         is_new_official = b.get("source_type") == "official"
+        incoming_priority = b.get("_source_priority")
+        if is_match_official and match.get("verification_status") == "verified" and incoming_priority == 1:
+            continue
         can_overwrite = is_new_official or not is_match_official
 
         if b.get("verification_status") == "verified":
@@ -1231,6 +1243,136 @@ def merge_official_patches(data: dict, patches: Dict[int, Dict[str, Dict[str, st
                         changed = True
         game["patches"].sort(key=lambda item: item.get("start_date", ""), reverse=True)
     return changed
+
+
+def is_valid_catalog_icon(icon_path: str, base_dir: str) -> bool:
+    clean = (icon_path or "").strip()
+    if not clean:
+        return False
+    local_path = os.path.join(base_dir, clean.replace("/", os.sep))
+    if not os.path.isfile(local_path) or os.path.getsize(local_path) <= 0:
+        return False
+    try:
+        from PIL import Image
+        with Image.open(local_path) as img:
+            return img.format == "PNG" and img.size == (256, 256) and img.mode == "RGBA"
+    except ImportError:
+        return True
+    except Exception:
+        return False
+
+
+def _refresh_banner_localized_names(
+    banner: Dict[str, Any],
+    game_lookup: Dict[str, Dict[str, Any]],
+    expected_type: str,
+) -> None:
+    for ru_key, en_key in (
+        ("featured_five_stars_ru", "featured_five_stars_en"),
+        ("featured_four_stars_ru", "featured_four_stars_en"),
+    ):
+        ru_list = list(banner.get(ru_key) or [])
+        en_list = list(banner.get(en_key) or [])
+        new_ru: List[str] = []
+        new_en: List[str] = []
+        for idx, en_name in enumerate(en_list):
+            ru_name = ru_list[idx] if idx < len(ru_list) else en_name
+            item = (
+                resolve_item(en_name, game_lookup, expected_type=expected_type)
+                or resolve_item(ru_name, game_lookup, expected_type=expected_type)
+            )
+            if item:
+                new_ru.append((item.get("name_ru") or item.get("name_en") or ru_name).strip())
+                new_en.append((item.get("name_en") or en_name).strip())
+            else:
+                new_ru.append(ru_name)
+                new_en.append(en_name)
+        banner[ru_key] = new_ru
+        banner[en_key] = new_en
+
+
+def resolve_and_quarantine_banners(
+    banners: List[Dict[str, Any]],
+    base_dir: str,
+    catalog_file: str,
+    catalog_lookup: Optional[Dict[int, Dict[str, Dict[str, Any]]]] = None,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Dict[int, Dict[str, Dict[str, Any]]]]:
+    if catalog_lookup is None:
+        catalog_lookup = load_catalog_lookup(catalog_file) if os.path.exists(catalog_file) else {0: {}, 1: {}, 2: {}, 3: {}}
+    if not banners or not any(catalog_lookup.values()):
+        return list(banners), [], catalog_lookup
+
+    resolved_banners: List[Dict[str, Any]] = []
+    quarantined_banners: List[Dict[str, Any]] = []
+    catalog_exists = os.path.exists(catalog_file)
+
+    for banner in banners:
+        gt = int(banner.get("game_type", 0))
+        btype = (banner.get("type") or "CHARACTER").upper()
+        expected_type = "WEAPON" if btype == "WEAPON" else "CHARACTER"
+        is_official = (banner.get("source_type") or "official") == "official"
+
+        five_rarity = "5★" if gt in (0, 1) else "S"
+        four_rarity = "4★" if gt in (0, 1) else "A"
+        checks: List[Tuple[str, str, str]] = []
+        for ru_list, en_list, rarity in (
+            (banner.get("featured_five_stars_ru") or [], banner.get("featured_five_stars_en") or [], five_rarity),
+            (banner.get("featured_four_stars_ru") or [], banner.get("featured_four_stars_en") or [], four_rarity),
+        ):
+            for idx in range(max(len(ru_list), len(en_list))):
+                ru_val = (ru_list[idx] if idx < len(ru_list) else "").strip()
+                en_val = (en_list[idx] if idx < len(en_list) else ru_val).strip()
+                if en_val or ru_val:
+                    checks.append((ru_val or en_val, en_val or ru_val, rarity))
+
+        missing_entity: Optional[str] = None
+        for ru_val, en_val, rarity in checks:
+            game_lookup = catalog_lookup.get(gt, {})
+            item = (
+                resolve_item(en_val, game_lookup, expected_type=expected_type)
+                or resolve_item(ru_val, game_lookup, expected_type=expected_type)
+            )
+            if item is not None and is_valid_catalog_icon(item.get("icon_path", ""), base_dir):
+                continue
+
+            if is_official and catalog_exists:
+                try:
+                    added = add_catalog_entity(
+                        game_type=gt,
+                        name_ru=ru_val,
+                        name_en=en_val,
+                        rarity=rarity,
+                        item_type=expected_type,
+                        is_standard=False,
+                        skip_lint=True,
+                        base_dir=base_dir,
+                        only_if_icon=True,
+                    )
+                    if added:
+                        catalog_lookup = load_catalog_lookup(catalog_file)
+                        game_lookup = catalog_lookup.get(gt, {})
+                        item = (
+                            resolve_item(en_val, game_lookup, expected_type=expected_type)
+                            or resolve_item(ru_val, game_lookup, expected_type=expected_type)
+                        )
+                except Exception as err:
+                    print(f"[CatalogAutoAdd] Failed for {en_val} (game {gt}): {err}")
+
+            if item is None or not is_valid_catalog_icon(item.get("icon_path", ""), base_dir):
+                missing_entity = en_val or ru_val
+                break
+
+        if missing_entity:
+            quarantined_banners.append({
+                **banner,
+                "game_type": gt,
+                "quarantine_reason": f"missing_catalog_entity:{missing_entity}",
+            })
+        else:
+            _refresh_banner_localized_names(banner, catalog_lookup.get(gt, {}), expected_type)
+            resolved_banners.append(banner)
+
+    return resolved_banners, quarantined_banners, catalog_lookup
 
 
 def quarantine_unverified_banners(data: dict) -> List[Dict[str, Any]]:
@@ -1520,6 +1662,7 @@ def main():
             }
             weapon_banners_list = []
 
+            quarantined_missing_banners: List[Dict[str, Any]] = []
             if not args.no_scrape:
                 catalog_file = os.path.join(base_dir, "game_catalog.json")
                 print("Running automated official data scraping...")
@@ -1574,6 +1717,16 @@ def main():
                         "Continuing with surviving sources."
                     )
 
+                catalog_lookup = load_catalog_lookup(catalog_file) if os.path.exists(catalog_file) else {0: {}, 1: {}, 2: {}, 3: {}}
+                banners_list, q_char_missing, catalog_lookup = resolve_and_quarantine_banners(
+                    banners_list, base_dir, catalog_file, catalog_lookup
+                )
+                weapon_banners_list, q_weapon_missing, catalog_lookup = resolve_and_quarantine_banners(
+                    weapon_banners_list, base_dir, catalog_file, catalog_lookup
+                )
+                quarantined_missing_banners.extend(q_char_missing)
+                quarantined_missing_banners.extend(q_weapon_missing)
+
                 newly_added_banners, _ = import_scraped_banners(
                     banner_data, banners_list
                 )
@@ -1591,9 +1744,12 @@ def main():
             weapon_banner_data = moderate_banners(weapon_banner_data)
             banner_data = moderate_banners(banner_data)
             pending_banners = quarantine_unverified_banners(banner_data)
+            pending_banners.extend(quarantine_unverified_banners(weapon_banner_data))
+            pending_banners.extend(quarantined_missing_banners)
             published_banner_keys = {
                 (game.get("game_type", 0), banner.get("id", ""))
-                for game in banner_data.get("games", [])
+                for dataset in (banner_data, weapon_banner_data)
+                for game in dataset.get("games", [])
                 for banner in game.get("banners", [])
                 if banner.get("verification_status") == "verified"
             }

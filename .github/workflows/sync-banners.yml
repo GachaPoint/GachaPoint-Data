@@ -62,19 +62,27 @@ jobs:
           set -euo pipefail
           python -m unittest discover -s tests
 
-      - name: Create Pull Request for banner changes
-        uses: peter-evans/create-pull-request@v7
-        with:
-          add-paths: |
-            banners_schedule.json
-            weapon_banners.json
-            pending_banners.json
-          branch: sync/banners-schedule
-          commit-message: 'chore(data): auto-sync banners schedule'
-          title: 'chore(data): sync banners schedule'
-          body: 'Automated daily sync of `banners_schedule.json`, `weapon_banners.json`, and `pending_banners.json`.'
-          labels: banners-sync
-          delete-branch: true
+      - name: Commit and push changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          for file in banners_schedule.json weapon_banners.json pending_banners.json game_catalog.json; do
+            if [ -f "$file" ]; then
+              git add "$file"
+            fi
+          done
+          if [ -d "avatars" ]; then
+            git add avatars/
+          fi
+          if git diff --staged --quiet; then
+            echo "No changes detected."
+          else
+            git commit -m "chore(data): auto-sync banners schedule"
+            git pull --rebase origin main
+            git push
+          fi
 
       - name: Notify Telegram on Failure
         if: failure()

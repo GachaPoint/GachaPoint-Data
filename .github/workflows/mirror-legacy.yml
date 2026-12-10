@@ -9,6 +9,7 @@ on:
     workflows:
       - Sync Promo Codes
       - Verify Promo Code
+      - Sync Banners Schedule
     types:
       - completed
 

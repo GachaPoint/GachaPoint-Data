@@ -22,6 +22,7 @@ from scripts.parsers.official_banners_parser import (
     make_banner,
     normalize_name,
     parse_date,
+    parse_genshin_data,
     parse_genshin_dates,
     parse_hsr_banner_content,
     parse_month_day,
@@ -32,7 +33,10 @@ from scripts.sync.sync_promocodes import (
     import_scraped_banners,
     import_scraped_codes,
     is_placeholder_reward,
+    resolve_and_quarantine_banners,
+    save_pending_banners,
 )
+from scripts.tools.lint_data import lint_banners, lint_quarantine
 
 
 class FandomRewardParsingTests(unittest.TestCase):
@@ -409,8 +413,8 @@ class BannerMergeTests(unittest.TestCase):
 
         lookup = {
             0: {
-                normalize_name("Lightbearing Moonshard"): {"name_ru": "Лунный осколок", "name_en": "Lightbearing Moonshard"},
-                normalize_name("Sacrificial Sword"): {"name_ru": "Церемониальный меч", "name_en": "Sacrificial Sword"},
+                normalize_name("Lightbearing Moonshard"): {"name_ru": "Лунный осколок", "name_en": "Lightbearing Moonshard", "rarity": "5★"},
+                normalize_name("Sacrificial Sword"): {"name_ru": "Церемониальный меч", "name_en": "Sacrificial Sword", "rarity": "4★"},
             }
         }
         wb = make_banner(
@@ -522,10 +526,10 @@ class BannerMergeTests(unittest.TestCase):
     def test_make_banner_deduplicates_ru_en_synchronously(self):
         lookup = {
             2: {
-                normalize_name("Robin"): {"name_ru": "Зарянка", "name_en": "Robin", "type": "CHARACTER"},
-                normalize_name("Зарянка"): {"name_ru": "Зарянка", "name_en": "Robin Alias", "type": "CHARACTER"},
-                normalize_name("Lucy"): {"name_ru": "Люси", "name_en": "Luciana de Montefio", "type": "CHARACTER"},
-                normalize_name("Luciana de Montefio"): {"name_ru": "Люси Аналог", "name_en": "Luciana de Montefio", "type": "CHARACTER"},
+                normalize_name("Robin"): {"name_ru": "Зарянка", "name_en": "Robin", "type": "CHARACTER", "rarity": "S"},
+                normalize_name("Зарянка"): {"name_ru": "Зарянка", "name_en": "Robin Alias", "type": "CHARACTER", "rarity": "S"},
+                normalize_name("Lucy"): {"name_ru": "Люси", "name_en": "Luciana de Montefio", "type": "CHARACTER", "rarity": "A"},
+                normalize_name("Luciana de Montefio"): {"name_ru": "Люси Аналог", "name_en": "Luciana de Montefio", "type": "CHARACTER", "rarity": "A"},
             }
         }
         banner = make_banner(
@@ -602,9 +606,9 @@ class Stage5BannerParserSnapshotTests(unittest.TestCase):
         weapon_banners = [b for b in banners if b["type"] == "WEAPON"]
         self.assertEqual(len(char_banners), 1)
         self.assertEqual(char_banners[0]["featured_five_stars_en"], ["Sunbringer", "Robin"])
-        self.assertEqual(char_banners[0]["featured_four_stars_en"], ["Unknown Agent A", "Unknown Agent B"])
+        self.assertEqual(char_banners[0]["featured_four_stars_en"], [])
         self.assertEqual(len(weapon_banners), 1)
-        self.assertEqual(weapon_banners[0]["featured_four_stars_en"], ["Unknown Engine X", "Unknown Engine Y"])
+        self.assertEqual(weapon_banners[0]["featured_four_stars_en"], [])
         self.assertEqual(patches["3.4"]["title"], "The Finality of the Day")
         self.assertEqual(patches["3.4"]["start_date"], "2026-12-02")
         self.assertEqual(patches["3.4"]["end_date"], "2027-01-13")
@@ -755,10 +759,10 @@ class Stage5BannerParserSnapshotTests(unittest.TestCase):
         self.assertEqual(len(weapons), 2)
         self.assertEqual(weapons[0]["phase"], 1)
         self.assertEqual(weapons[0]["featured_five_stars_en"], ["Scorching Breath"])
-        self.assertEqual(weapons[0]["featured_four_stars_en"], ["Ten Ton Top"])
+        self.assertEqual(weapons[0]["featured_four_stars_en"], [])
         self.assertEqual(weapons[1]["phase"], 2)
         self.assertEqual(weapons[1]["featured_five_stars_en"], ["Gift of Stardust"])
-        self.assertEqual(weapons[1]["featured_four_stars_en"], ["Collision Potential", "Standard Blocking Technique"])
+        self.assertEqual(weapons[1]["featured_four_stars_en"], [])
 
     def test_phase_one_end_date_trimmed_to_phase_two_start_unless_explicit_full_patch(self):
         char_data = {
@@ -873,6 +877,292 @@ class Stage5BannerParserSnapshotTests(unittest.TestCase):
         ex_by_id = {b["id"]: b for b in explicit_data["games"][0]["banners"]}
         self.assertEqual(ex_by_id["zzz_3_4_1"]["end_date"], "2027-01-12")
         self.assertNotIn("_full_patch_duration", ex_by_id["zzz_3_4_1"])
+
+
+class GenshinEarlyNewsAndQuarantineTests(unittest.TestCase):
+    def test_parse_genshin_data_from_news_and_after_update_resolution(self):
+        catalog_lookup = {
+            0: {
+                "columbina": {"name_ru": "Коломбина", "name_en": "Columbina", "type": "CHARACTER", "rarity": "5★"},
+                "fischl": {"name_ru": "Фишль", "name_en": "Fischl", "type": "CHARACTER", "rarity": "4★"},
+                "bennett": {"name_ru": "Беннет", "name_en": "Bennett", "type": "CHARACTER", "rarity": "4★"},
+            }
+        }
+        content_list = [
+            {"iInfoId": "73001", "sTitle": "Version 7.3 Special Program Preview", "dtStartTime": "2026-12-07 12:00:00"},
+            {"iInfoId": "73002", "sTitle": "Version 7.3 Event Wish Notice", "dtStartTime": "2026-12-08 12:00:00"},
+        ]
+        content_details = {
+            "73001": {
+                "sContent": "<p>Version 7.3 update will be available on 2026/12/16. Stay tuned!</p>",
+                "dtStartTime": "2026-12-07 12:00:00",
+            },
+            "73002": {
+                "sContent": (
+                    "<p>Event Wish Duration: After the Version 7.3 update - 2027/01/06 17:59</p>"
+                    '<p>Boosted 5-Star: "Damselette" Columbina (Hydro) and "Prinzessin" Fischl (Electro)</p>'
+                ),
+                "dtStartTime": "2026-12-08 12:00:00",
+            },
+        }
+        with mock.patch.object(official_banners_parser, "fetch_content_list", return_value=content_list), \
+                mock.patch.object(official_banners_parser, "fetch_content_detail", side_effect=lambda app, cid, lang: content_details[cid]), \
+                mock.patch.object(official_banners_parser, "_fetch_genshin_hoyolab_posts", return_value=[]), \
+                mock.patch.object(official_banners_parser, "fetch_json", return_value={"data": {"list": []}}):
+            banners, patches = parse_genshin_data(catalog_lookup)
+
+        self.assertEqual(patches["7.3"]["start_date"], "2026-12-16")
+        self.assertEqual(len(banners), 1)
+        banner = banners[0]
+        self.assertEqual(banner["version"], "7.3")
+        self.assertEqual(banner["phase"], 1)
+        self.assertEqual(banner["start_date"], "2026-12-16")
+        self.assertEqual(banner["end_date"], "2027-01-06")
+        self.assertEqual(banner["source_type"], "official")
+        self.assertEqual(banner["source_url"], "https://genshin.hoyoverse.com/en/news/detail/73002")
+        self.assertEqual(banner["featured_five_stars_ru"], ["Коломбина"])
+
+        ingame_ann = {
+            "data": {
+                "list": [
+                    {
+                        "ann_id": 99001,
+                        "title": "Event Wish 'Winter Tide'",
+                        "content": (
+                            "<p>After the Version 7.3 update - 2027/01/07 17:59</p>"
+                            '<p>"Damselette" Columbina (Hydro), "Prinzessin" Fischl (Electro), "Trial by Fire" Bennett (Pyro)</p>'
+                        ),
+                    }
+                ]
+            }
+        }
+        ingame_list = {
+            "data": {
+                "list": [
+                    {
+                        "list": [
+                            {
+                                "ann_id": 99000,
+                                "title": "Version 7.3 Update Details",
+                                "start_time": "2026-12-16 06:00:00",
+                                "end_time": "2027-01-27 06:00:00",
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+
+        def fake_fetch_json(url, lang=None, timeout=10, use_cache=True):
+            if "getAnnContent" in url:
+                return ingame_ann
+            if "getAnnList" in url:
+                return ingame_list
+            return {"data": {"list": []}}
+
+        with mock.patch.object(official_banners_parser, "fetch_content_list", return_value=content_list), \
+                mock.patch.object(official_banners_parser, "fetch_content_detail", side_effect=lambda app, cid, lang: content_details[cid]), \
+                mock.patch.object(official_banners_parser, "_fetch_genshin_hoyolab_posts", return_value=[]), \
+                mock.patch.object(official_banners_parser, "fetch_json", side_effect=fake_fetch_json):
+            banners_override, patches_override = parse_genshin_data(catalog_lookup)
+
+        self.assertEqual(patches_override["7.3"]["end_date"], "2027-01-27")
+        self.assertEqual(len(banners_override), 1)
+        self.assertEqual(banners_override[0]["end_date"], "2027-01-07")
+        self.assertEqual(banners_override[0]["featured_four_stars_ru"], ["Фишль", "Беннет"])
+
+    def test_resolve_and_quarantine_banners_catalog_cascade_and_lint(self):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            avatar_rel = "avatars/0/characters/columbina.png"
+            avatar_abs = os.path.join(tmpdir, avatar_rel.replace("/", os.sep))
+            os.makedirs(os.path.dirname(avatar_abs), exist_ok=True)
+            Image.new("RGBA", (256, 256), (0, 0, 0, 255)).save(avatar_abs, "PNG")
+
+            catalog_path = os.path.join(tmpdir, "game_catalog.json")
+            catalog_data = {
+                "schema_version": 1,
+                "games": [
+                    {
+                        "game_type": 0,
+                        "items": [
+                            {
+                                "name_ru": "Коломбина",
+                                "name_en": "Columbina",
+                                "rarity": "5★",
+                                "type": "CHARACTER",
+                                "is_standard": False,
+                                "icon_path": avatar_rel,
+                                "aliases": ["Columbina", "Коломбина"],
+                            }
+                        ],
+                    }
+                ],
+            }
+            with open(catalog_path, "w", encoding="utf-8") as f:
+                json.dump(catalog_data, f, ensure_ascii=False, indent=2)
+
+            known_banner = {
+                "id": "genshin_7_3_1",
+                "type": "CHARACTER",
+                "game_type": 0,
+                "version": "7.3",
+                "phase": 1,
+                "start_date": "2026-12-16",
+                "end_date": "2027-01-06",
+                "status": "ANNOUNCED",
+                "featured_five_stars_ru": ["Коломбина"],
+                "featured_five_stars_en": ["Columbina"],
+                "featured_four_stars_ru": [],
+                "featured_four_stars_en": [],
+                "source_url": "https://genshin.hoyoverse.com/en/news/detail/73002",
+                "source_id": "73002",
+                "source_type": "official",
+                "verification_status": "verified",
+                "verified_at": "2026-12-10T12:00:00Z",
+            }
+            missing_banner = {
+                "id": "genshin_7_3_2",
+                "type": "CHARACTER",
+                "game_type": 0,
+                "version": "7.3",
+                "phase": 2,
+                "start_date": "2027-01-06",
+                "end_date": "2027-01-27",
+                "status": "ANNOUNCED",
+                "featured_five_stars_ru": ["UnknownHero"],
+                "featured_five_stars_en": ["UnknownHero"],
+                "featured_four_stars_ru": [],
+                "featured_four_stars_en": [],
+                "source_url": "https://genshin.hoyoverse.com/en/news/detail/73003",
+                "source_id": "73003",
+                "source_type": "official",
+                "verification_status": "verified",
+                "verified_at": "2026-12-10T12:00:00Z",
+            }
+
+            with mock.patch("scripts.sync.sync_promocodes.add_catalog_entity", return_value=False):
+                resolved, quarantined, _ = resolve_and_quarantine_banners(
+                    [known_banner, missing_banner], tmpdir, catalog_path
+                )
+
+            self.assertEqual([b["id"] for b in resolved], ["genshin_7_3_1"])
+            self.assertEqual([b["id"] for b in quarantined], ["genshin_7_3_2"])
+            self.assertEqual(quarantined[0]["quarantine_reason"], "missing_catalog_entity:UnknownHero")
+
+            banners_schedule_path = os.path.join(tmpdir, "banners_schedule.json")
+            with open(banners_schedule_path, "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "schema_version": 1,
+                        "games": [
+                            {
+                                "game_type": 0,
+                                "banners": [{k: v for k, v in known_banner.items() if k != "game_type"}],
+                            }
+                        ],
+                    },
+                    f,
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            with open(os.path.join(tmpdir, "weapon_banners.json"), "w", encoding="utf-8") as f:
+                json.dump({"schema_version": 1, "games": [{"game_type": 0, "banners": []}]}, f)
+            save_pending_banners(tmpdir, quarantined, {(0, "genshin_7_3_1")})
+
+            cat_lookup = {0: {"columbina": catalog_data["games"][0]["items"][0], "коломбина": catalog_data["games"][0]["items"][0]}, 1: {}, 2: {}, 3: {}}
+            b_errors, b_warnings = lint_banners(tmpdir, cat_lookup, "banners_schedule.json")
+            q_errors, q_warnings = lint_quarantine(tmpdir)
+            self.assertEqual(b_errors, [])
+            self.assertEqual(b_warnings, [])
+            self.assertEqual(q_errors, [])
+            self.assertEqual(q_warnings, [])
+
+    def test_five_star_and_unknown_never_leak_into_four_stars(self):
+        catalog_lookup = {
+            0: {
+                "columbina": {"name_ru": "Коломбина", "name_en": "Columbina", "type": "CHARACTER", "rarity": "5★"},
+                "furina": {"name_ru": "Фурина", "name_en": "Furina", "type": "CHARACTER", "rarity": "5★"},
+                "escoffier": {"name_ru": "Эскофье", "name_en": "Escoffier", "type": "CHARACTER", "rarity": "5★"},
+                "fischl": {"name_ru": "Фишль", "name_en": "Fischl", "type": "CHARACTER", "rarity": "4★"},
+            }
+        }
+        banner = make_banner(
+            0,
+            "7.3",
+            1,
+            "2026-12-16",
+            "2027-01-06",
+            ["Columbina"],
+            ["Furina", "Escoffier", "UnknownFour", "Fischl"],
+            "https://genshin.hoyoverse.com/en/news/detail/73002",
+            "73002",
+            catalog_lookup,
+            source_priority=1,
+        )
+        self.assertIsNotNone(banner)
+        self.assertEqual(banner["featured_five_stars_en"], ["Columbina"])
+        self.assertEqual(banner["featured_four_stars_en"], ["Fischl"])
+        self.assertEqual(banner["featured_four_stars_ru"], ["Фишль"])
+
+    def test_news_priority_one_does_not_overwrite_verified_ingame_banner(self):
+        data = {
+            "schema_version": 1,
+            "games": [
+                {
+                    "game_type": 0,
+                    "banners": [
+                        {
+                            "id": "genshin_7_2_1",
+                            "type": "CHARACTER",
+                            "version": "7.2",
+                            "phase": 1,
+                            "start_date": "2026-11-03",
+                            "end_date": "2026-11-24",
+                            "status": "EXPIRED",
+                            "featured_five_stars_ru": ["Тиори"],
+                            "featured_five_stars_en": ["Chiori"],
+                            "featured_four_stars_ru": ["Фишль"],
+                            "featured_four_stars_en": ["Fischl"],
+                            "source_url": "https://genshin.hoyoverse.com/en/news/detail/21997",
+                            "source_id": "21997,21998",
+                            "source_type": "official",
+                            "verification_status": "verified",
+                            "verified_at": "2026-11-03T06:00:00Z",
+                        }
+                    ],
+                }
+            ],
+        }
+        news_banner = {
+            "id": "genshin_7_2_1",
+            "type": "CHARACTER",
+            "game_type": 0,
+            "version": "7.2",
+            "phase": 1,
+            "start_date": "2026-11-03",
+            "end_date": "2026-11-24",
+            "status": "EXPIRED",
+            "featured_five_stars_ru": ["Фурина"],
+            "featured_five_stars_en": ["Furina"],
+            "featured_four_stars_ru": ["Беннет"],
+            "featured_four_stars_en": ["Bennett"],
+            "source_url": "https://genshin.hoyoverse.com/en/news/detail/167139",
+            "source_id": "167139",
+            "source_type": "official",
+            "verification_status": "verified",
+            "verified_at": "2026-12-10T12:00:00Z",
+            "_source_priority": 1,
+        }
+        newly_added, updated = import_scraped_banners(data, [news_banner])
+        self.assertEqual(newly_added, [])
+        self.assertEqual(updated, [])
+        saved = data["games"][0]["banners"][0]
+        self.assertEqual(saved["source_url"], "https://genshin.hoyoverse.com/en/news/detail/21997")
+        self.assertEqual(saved["source_id"], "21997,21998")
+        self.assertEqual(saved["featured_five_stars_en"], ["Chiori"])
+        self.assertEqual(saved["featured_four_stars_en"], ["Fischl"])
 
 
 if __name__ == "__main__":

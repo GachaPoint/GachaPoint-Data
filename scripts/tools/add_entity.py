@@ -38,7 +38,11 @@ def add_catalog_entity(
     custom_file: str = None,
     icon_url: str = None,
     skip_lint: bool = False,
+    base_dir: str = None,
+    only_if_icon: bool = False,
 ):
+    root_dir = base_dir or BASE_DIR
+    catalog_path = os.path.join(root_dir, "game_catalog.json")
     cfg = GAME_CONFIG[game_type]
     file_stem = custom_file or (slugify(name_en) + ".png")
     sub_map = {
@@ -49,7 +53,7 @@ def add_catalog_entity(
         "ASTRAL_OP": "astral_ops",
     }
     subfolder = sub_map.get(item_type, "characters")
-    dest_dir = os.path.join(BASE_DIR, "avatars", cfg["subdir"], subfolder)
+    dest_dir = os.path.join(root_dir, "avatars", cfg["subdir"], subfolder)
     os.makedirs(dest_dir, exist_ok=True)
     dest_path = os.path.join(dest_dir, file_stem)
 
@@ -67,7 +71,7 @@ def add_catalog_entity(
     if icon_url and icon_url != meta.get("icon_url"):
         candidate_urls.append((icon_url, "custom"))
 
-    override_size = apply_avatar_override(dest_path, cfg["target_size"], base_dir=BASE_DIR)
+    override_size = apply_avatar_override(dest_path, cfg["target_size"], base_dir=root_dir)
     has_icon = override_size is not None or (os.path.exists(dest_path) and os.path.getsize(dest_path) > 500)
     if override_size is not None:
         print(f"Using override avatar: {dest_path} ({override_size} bytes)")
@@ -95,8 +99,10 @@ def add_catalog_entity(
                 print(f"Warning: Failed icon download from {src_label} ({img_url}): {err}")
     if not has_icon:
         print(f"Warning: Could not resolve icon for {name_en} (HoYoWiki or Fandom).")
+        if only_if_icon:
+            return False
 
-    with open(CATALOG_PATH, "r", encoding="utf-8-sig") as f:
+    with open(catalog_path, "r", encoding="utf-8-sig") as f:
         catalog = json.load(f)
 
     icon_path = f"avatars/{cfg['subdir']}/{subfolder}/{file_stem}" if has_icon else ""
@@ -140,11 +146,11 @@ def add_catalog_entity(
         target_game["items"].append(new_item)
         print(f"Added new item '{effective_ru}' to catalog.")
 
-    with open(CATALOG_PATH, "w", encoding="utf-8") as f:
+    with open(catalog_path, "w", encoding="utf-8") as f:
         json.dump(catalog, f, ensure_ascii=False, indent=2)
         f.write("\n")
 
-    android_assets_catalog = os.path.join(BASE_DIR, "..", "GachaPoint", "app", "src", "main", "assets", "data", "game_catalog.json")
+    android_assets_catalog = os.path.join(root_dir, "..", "GachaPoint", "app", "src", "main", "assets", "data", "game_catalog.json")
     if os.path.isdir(os.path.dirname(android_assets_catalog)):
         with open(android_assets_catalog, "w", encoding="utf-8") as f:
             json.dump(catalog, f, ensure_ascii=False, indent=2)
@@ -153,7 +159,8 @@ def add_catalog_entity(
 
     if not skip_lint:
         print("\nRunning linter verification...")
-        subprocess.run([sys.executable, "-m", "scripts.tools.lint_data", "--strict"], cwd=BASE_DIR, check=True)
+        subprocess.run([sys.executable, "-m", "scripts.tools.lint_data", "--strict"], cwd=root_dir, check=True)
+    return has_icon
 
 
 if __name__ == "__main__":

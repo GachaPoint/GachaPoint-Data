@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-03T16:03:39Z",
+  "updated_at": "2026-12-11T23:36:41Z",
   "games": [
     {
       "game_type": 0,
@@ -5801,6 +5801,66 @@
           "source_type": "official",
           "verification_status": "verified",
           "verified_at": "2026-12-01T05:56:36Z"
+        },
+        {
+          "id": "hsr_4_8_1",
+          "type": "CHARACTER",
+          "version": "4.8",
+          "phase": 1,
+          "start_date": "2026-12-23",
+          "end_date": "2027-01-13",
+          "status": "ANNOUNCED",
+          "featured_five_stars_ru": [
+            "Зарянка: Яснопея"
+          ],
+          "featured_five_stars_en": [
+            "Robin • Summeretto"
+          ],
+          "featured_four_stars_ru": [
+            "Наташа",
+            "Пела",
+            "Ханья"
+          ],
+          "featured_four_stars_en": [
+            "Natasha",
+            "Pela",
+            "Hanya"
+          ],
+          "source_url": "https://api.ennead.cc/mihoyo/starrail/calendar",
+          "source_id": "107",
+          "source_type": "trusted_api",
+          "verification_status": "verified",
+          "verified_at": "2026-12-11T23:36:40Z"
+        },
+        {
+          "id": "hsr_4_8_2",
+          "type": "CHARACTER",
+          "version": "4.8",
+          "phase": 2,
+          "start_date": "2027-01-13",
+          "end_date": "2027-01-31",
+          "status": "ANNOUNCED",
+          "featured_five_stars_ru": [
+            "Авантюрин: Прибой"
+          ],
+          "featured_five_stars_en": [
+            "Aventurine • Waveflair"
+          ],
+          "featured_four_stars_ru": [
+            "Наташа",
+            "Пела",
+            "Ханья"
+          ],
+          "featured_four_stars_en": [
+            "Natasha",
+            "Pela",
+            "Hanya"
+          ],
+          "source_url": "https://api.ennead.cc/mihoyo/starrail/calendar",
+          "source_id": "111",
+          "source_type": "trusted_api",
+          "verification_status": "verified",
+          "verified_at": "2026-12-11T23:36:40Z"
         }
       ]
     },

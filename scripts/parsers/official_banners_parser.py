@@ -282,20 +282,27 @@ def auto_register_catalog_character(
     catalog_lookup: Dict[int, Dict[str, Dict[str, Any]]],
     catalog_path: Optional[str] = None,
     item_type: str = "CHARACTER",
+    name_ru: Optional[str] = None,
 ) -> Dict[str, Any]:
     rarity = ("5★" if is_five else "4★") if game_type in (0, 1) else ("S" if is_five else "A")
     clean_name = name.strip()
+    clean_ru = (name_ru or "").strip() or clean_name
+    aliases = [clean_name]
+    if clean_ru != clean_name:
+        aliases.append(clean_ru)
     new_item = {
-        "name_ru": clean_name,
+        "name_ru": clean_ru,
         "name_en": clean_name,
         "rarity": rarity,
         "type": item_type,
         "is_standard": False,
         "icon_path": "",
-        "aliases": [clean_name],
+        "aliases": aliases,
     }
     game_lookup = catalog_lookup.setdefault(game_type, {})
     game_lookup[normalize_name(clean_name)] = new_item
+    if clean_ru != clean_name:
+        game_lookup[normalize_name(clean_ru)] = new_item
 
     if catalog_path and os.path.exists(catalog_path):
         try:
@@ -303,16 +310,29 @@ def auto_register_catalog_character(
                 cat_data = json.load(file)
             for g in cat_data.get("games", []):
                 if int(g.get("game_type", 0)) == game_type:
-                    existing = [it.get("name_en") for it in g.get("items", [])]
-                    if clean_name not in existing:
-                        g.setdefault("items", []).append(new_item)
+                    items = g.setdefault("items", [])
+                    existing_item = next(
+                        (it for it in items if (it.get("name_en") or "").strip().lower() == clean_name.lower()),
+                        None,
+                    )
+                    changed = False
+                    if existing_item is None:
+                        items.append(new_item)
+                        changed = True
+                    elif clean_ru != clean_name and (existing_item.get("name_ru") or "").strip() in ("", clean_name):
+                        existing_item["name_ru"] = clean_ru
+                        ex_aliases = existing_item.setdefault("aliases", [])
+                        if clean_ru not in ex_aliases:
+                            ex_aliases.append(clean_ru)
+                        changed = True
+                    if changed:
                         cat_data["updated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
                         tmp_path = catalog_path + ".tmp"
                         with open(tmp_path, "w", encoding="utf-8") as out:
                             json.dump(cat_data, out, ensure_ascii=False, indent=2)
                             out.write("\n")
                         os.replace(tmp_path, catalog_path)
-                        print(f"[OfficialParser] Auto-registered character '{clean_name}' into catalog for {GAME_NAMES.get(game_type, game_type)}")
+                        print(f"[OfficialParser] Auto-registered character '{clean_name}' ({clean_ru}) into catalog for {GAME_NAMES.get(game_type, game_type)}")
                     break
         except Exception as error:
             print(f"[OfficialParser] Failed to auto-register character '{clean_name}': {error}")
@@ -337,6 +357,7 @@ def _resolve_featured_pairs(
     require_four_star: bool = False,
     exclude_ru: Optional[List[str]] = None,
     exclude_en: Optional[List[str]] = None,
+    ru_overrides: Optional[Dict[str, str]] = None,
 ) -> Tuple[List[str], List[str]]:
     ru_list: List[str] = []
     en_list: List[str] = []
@@ -353,8 +374,8 @@ def _resolve_featured_pairs(
                 f"for {GAME_NAMES.get(game_type, game_type)} {version} phase {phase}; "
                 "keeping recognized name without modifying game_catalog.json."
             )
-            ru = name.strip()
             en = name.strip()
+            ru = (ru_overrides or {}).get(normalize_name(en), "").strip() or en
         else:
             ru = (item.get("name_ru") or item.get("name_en") or name).strip()
             en = (item.get("name_en") or name).strip()
@@ -387,11 +408,13 @@ def make_banner(
     banner_type: str = "CHARACTER",
     banner_id: Optional[str] = None,
     source_priority: Optional[int] = None,
+    ru_overrides: Optional[Dict[str, str]] = None,
 ) -> Optional[Dict[str, Any]]:
     game_lookup = catalog_lookup.get(game_type, {})
     reg_item_type = "WEAPON" if banner_type.upper() == "WEAPON" else "CHARACTER"
     five_ru, five_en = _resolve_featured_pairs(
-        five_names, game_lookup, reg_item_type, game_type, version, phase
+        five_names, game_lookup, reg_item_type, game_type, version, phase,
+        ru_overrides=ru_overrides,
     )
     four_ru, four_en = _resolve_featured_pairs(
         four_names,
@@ -403,6 +426,7 @@ def make_banner(
         require_four_star=True,
         exclude_ru=five_ru,
         exclude_en=five_en,
+        ru_overrides=ru_overrides,
     )
 
     if not five_ru:
@@ -566,6 +590,75 @@ def _extract_genshin_patch_dates(
         if 28 <= (d1 - d0).days <= 55:
             return {"start_date": dates[0], "end_date": dates[1]}
     return None
+
+
+def _extract_genshin_ru_name_from_showcase(ru_title: str) -> Optional[str]:
+    match = re.search(r"«[^»]+»\s+([А-ЯЁA-Z][А-ЯЁа-яёA-Za-z0-9'. -]+)", ru_title or "")
+    if match:
+        return match.group(1).strip()
+    return None
+
+
+def _extract_genshin_showcase_candidate(
+    text: str,
+    info_id: str,
+    source_url: str,
+    post_date: Optional[str],
+    patches: Dict[str, Dict[str, str]],
+    catalog_lookup: Dict[int, Dict[str, Dict[str, Any]]],
+) -> Optional[Dict[str, Any]]:
+    ver_date_match = re.search(
+        r"after\s+(?:the\s+)?Version\s+(\d+\.\d+)\s+update\s+on\s+([A-Za-z]+)\s+(\d{1,2})(?:,?\s+(\d{4}))?",
+        text or "",
+        re.IGNORECASE,
+    )
+    version: Optional[str] = None
+    start_date: Optional[str] = None
+    if ver_date_match:
+        version = ver_date_match.group(1)
+        month_name, day_str, explicit_year = ver_date_match.group(2), ver_date_match.group(3), ver_date_match.group(4)
+        year = int(explicit_year) if explicit_year else int((post_date or datetime.now(timezone.utc).strftime("%Y-%m-%d"))[:4])
+        start_date = parse_month_day(month_name[:3], day_str, year)
+        if start_date and not explicit_year and post_date and start_date < post_date:
+            start_date = parse_month_day(month_name[:3], day_str, year + 1)
+    else:
+        v_match = VERSION_RE.search(text or "")
+        if v_match:
+            version = v_match.group(1)
+            if version in patches:
+                start_date = patches[version].get("start_date")
+
+    if not version or not start_date:
+        return None
+    if version not in patches:
+        patches[version] = {"start_date": start_date, "end_date": _add_days(start_date, 42)}
+
+    names = GS_CHAR_RE.findall(text or "")
+    five_names: List[str] = []
+    for entry in names:
+        n_val = entry[1].strip()
+        cat_item = resolve_item(n_val, catalog_lookup.get(0, {}), expected_type="CHARACTER")
+        if _is_four_star_item(cat_item):
+            continue
+        if n_val and n_val not in five_names:
+            five_names.append(n_val)
+            break
+    if not five_names:
+        return None
+
+    return {
+        "version": version,
+        "phase_hint": 1,
+        "start_date": start_date,
+        "end_date": _add_days(start_date, 21),
+        "five_names": five_names,
+        "four_names": [],
+        "source_id": info_id,
+        "source_url": source_url,
+        "is_chronicle": False,
+        "is_weapon": False,
+        "priority": 0,
+    }
 
 
 def _split_genshin_wish_blocks(content: str) -> List[Tuple[str, str]]:
@@ -780,6 +873,8 @@ def parse_genshin_data(
 
     source_errors: List[Exception] = []
     news_posts: List[Tuple[str, str, str, str]] = []
+    showcase_candidates: List[Dict[str, Any]] = []
+    ru_overrides: Dict[str, str] = {}
 
     try:
         content_items = fetch_content_list(GENSHIN_APP, GENSHIN_CHANNEL, "en-us", max_pages=2)
@@ -788,7 +883,15 @@ def parse_genshin_data(
             title_lower = title.lower()
             if not any(
                 kw in title_lower
-                for kw in ("event wish", "epitome invocation", "chronicled wish", "update details", "special program", "version preview")
+                for kw in (
+                    "event wish",
+                    "epitome invocation",
+                    "chronicled wish",
+                    "update details",
+                    "special program",
+                    "version preview",
+                    "character skill showcase",
+                )
             ):
                 continue
             info_id = str(entry.get("iInfoId", ""))
@@ -799,6 +902,20 @@ def parse_genshin_data(
             if not text:
                 continue
             fallback_start = parse_date(str(detail.get("dtStartTime", "") or entry.get("dtStartTime", "")))
+            if "character skill showcase" in title_lower:
+                sc_cand = _extract_genshin_showcase_candidate(
+                    text, info_id, GENSHIN_DETAIL.format(id=info_id), fallback_start, patches, catalog_lookup
+                )
+                if sc_cand:
+                    showcase_candidates.append(sc_cand)
+                    try:
+                        ru_detail = fetch_content_detail(GENSHIN_APP, info_id, "ru-ru")
+                        ru_name = _extract_genshin_ru_name_from_showcase(ru_detail.get("sTitle", "") or "")
+                        if ru_name and sc_cand["five_names"]:
+                            ru_overrides[normalize_name(sc_cand["five_names"][0])] = ru_name
+                    except Exception:
+                        pass
+                continue
             v_match = VERSION_RE.search(text) or VERSION_RE.search(title)
             if v_match and v_match.group(1) not in patches:
                 extracted_patch = _extract_genshin_patch_dates(title, text, fallback_start=fallback_start)
@@ -867,6 +984,9 @@ def parse_genshin_data(
 
     today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     candidates: List[Dict[str, Any]] = []
+    for sc_cand in showcase_candidates:
+        if sc_cand.get("end_date") and sc_cand["end_date"] >= today_str:
+            candidates.append(sc_cand)
     for title, text, src_id, src_url in news_posts:
         for cand in _extract_genshin_candidates_from_post(
             title, text, src_id, src_url, patches, catalog_lookup, priority=1
@@ -1028,6 +1148,7 @@ def parse_genshin_data(
             source_url, ",".join(source_ids), catalog_lookup,
             catalog_path=catalog_path,
             source_priority=data["priority"],
+            ru_overrides=ru_overrides,
         )
         if banner:
             banners.append(banner)

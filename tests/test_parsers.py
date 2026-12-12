@@ -1164,6 +1164,62 @@ class GenshinEarlyNewsAndQuarantineTests(unittest.TestCase):
         self.assertEqual(saved["featured_five_stars_en"], ["Chiori"])
         self.assertEqual(saved["featured_four_stars_en"], ["Fischl"])
 
+    def test_extract_genshin_showcase_candidate_and_ru_name(self):
+        from scripts.parsers.official_banners_parser import (
+            _extract_genshin_ru_name_from_showcase,
+            _extract_genshin_showcase_candidate,
+        )
+
+        patches = {}
+        cand = _extract_genshin_showcase_candidate(
+            'The "Darkest Night Turns to Dawn" Event Wish will be available after the Version 7.3 update on December 16. '
+            'During this event, "Frostcrown Revival" Anastasya (Cryo) will receive a huge drop rate boost!',
+            "167566",
+            "https://genshin.hoyoverse.com/en/news/detail/167566",
+            "2026-12-06",
+            patches,
+            {0: {}},
+        )
+        self.assertIsNotNone(cand)
+        self.assertEqual(cand["version"], "7.3")
+        self.assertEqual(cand["phase_hint"], 1)
+        self.assertEqual(cand["start_date"], "2026-12-16")
+        self.assertEqual(cand["end_date"], "2027-01-06")
+        self.assertEqual(cand["five_names"], ["Anastasya"])
+        self.assertEqual(patches["7.3"], {"start_date": "2026-12-16", "end_date": "2027-01-27"})
+        self.assertEqual(
+            _extract_genshin_ru_name_from_showcase('Демонстрация навыков персонажа: «Возрождение морозного венца» Анастасия'),
+            "Анастасия",
+        )
+
+    def test_auto_register_catalog_character_with_ru(self):
+        import json
+        import tempfile
+        from scripts.parsers.official_banners_parser import auto_register_catalog_character
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cat_path = os.path.join(tmpdir, "game_catalog.json")
+            with open(cat_path, "w", encoding="utf-8") as f:
+                json.dump({"schema_version": 1, "games": [{"game_type": 0, "items": []}]}, f)
+            lookup = {0: {}}
+            item = auto_register_catalog_character(
+                "Anastasya",
+                0,
+                True,
+                lookup,
+                catalog_path=cat_path,
+                name_ru="Анастасия",
+            )
+            self.assertEqual(item["name_en"], "Anastasya")
+            self.assertEqual(item["name_ru"], "Анастасия")
+            self.assertIn("Анастасия", item["aliases"])
+            self.assertIn("анастасия", lookup[0])
+            with open(cat_path, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            saved_item = saved["games"][0]["items"][0]
+            self.assertEqual(saved_item["name_ru"], "Анастасия")
+            self.assertEqual(saved_item["name_en"], "Anastasya")
+
 
 if __name__ == "__main__":
     unittest.main()

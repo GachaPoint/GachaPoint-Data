@@ -3715,6 +3715,30 @@
           "aliases": [
             "Xiphos' Moonlight"
           ]
+        },
+        {
+          "name_ru": "Даника",
+          "name_en": "Danica",
+          "rarity": "5★",
+          "type": "CHARACTER",
+          "is_standard": false,
+          "icon_path": "avatars/0/characters/danica.png",
+          "aliases": [
+            "Даника",
+            "Danica"
+          ]
+        },
+        {
+          "name_ru": "Анастасия",
+          "name_en": "Anastasya",
+          "rarity": "5★",
+          "type": "CHARACTER",
+          "is_standard": false,
+          "icon_path": "avatars/0/characters/anastasya.png",
+          "aliases": [
+            "Анастасия",
+            "Anastasya"
+          ]
         }
       ]
     },

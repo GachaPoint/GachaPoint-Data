@@ -134,6 +134,7 @@ def parse_ennead_banners(
     banners = []
 
     existing_phases: Dict[Tuple[int, str, int, str], Tuple[str, str]] = {}
+    existing_collabs: Dict[Tuple[int, str], List[Tuple[str, set, int]]] = {}
     if catalog_path and os.path.exists(catalog_path):
         base_dir = os.path.dirname(catalog_path)
         for schedule_name, default_btype in (
@@ -156,6 +157,22 @@ def parse_ennead_banners(
                         btype = (eb.get("type") or default_btype).upper()
                         if ev and ep and es and ee and btype in ("CHARACTER", "WEAPON"):
                             existing_phases[(gt, ev, ep, btype)] = (es, ee)
+                        elif ev and btype == "COLLAB":
+                            f5 = {x.strip().lower() for x in (eb.get("featured_five_stars_en") or []) if x}
+                            existing_collabs.setdefault((gt, ev), []).append((str(eb.get("id") or ""), f5, ep or 1))
+            except Exception:
+                pass
+        manual_path = os.path.join(base_dir, "manual_banners.json")
+        if os.path.exists(manual_path):
+            try:
+                with open(manual_path, "r", encoding="utf-8-sig") as mf:
+                    m_data = json.load(mf)
+                for mb in m_data.get("banners_schedule", []):
+                    if (mb.get("type") or "").upper() == "COLLAB":
+                        gt = int(mb.get("game_type", 0))
+                        ev = str(mb.get("version", ""))
+                        f5 = {x.strip().lower() for x in (mb.get("featured_five_stars_en") or []) if x}
+                        existing_collabs.setdefault((gt, ev), []).append((str(mb.get("id") or ""), f5, int(mb.get("phase") or 1)))
             except Exception:
                 pass
 
@@ -226,11 +243,25 @@ def parse_ennead_banners(
                 or "chronicled" in str(b.get("id", "")).lower()
                 or len(five_names) >= 5
             )
-            banner_type = "WEAPON" if is_weapon else ("CHRONICLED" if is_chronicled else "CHARACTER")
+            matched_collab = None
+            if not is_weapon:
+                five_lower = {n.strip().lower() for n in five_names}
+                for cid, cf5, cphase in existing_collabs.get((game_type, version), []):
+                    if cf5 and (five_lower & cf5):
+                        matched_collab = (cid, cphase)
+                        break
+
+            banner_type = (
+                "WEAPON"
+                if is_weapon
+                else ("COLLAB" if matched_collab else ("CHRONICLED" if is_chronicled else "CHARACTER"))
+            )
             phase_bucket = "WEAPON" if is_weapon else "CHARACTER"
 
             phase = 1
-            if b.get("phase"):
+            if matched_collab:
+                phase = matched_collab[1]
+            elif b.get("phase"):
                 try:
                     phase = int(b.get("phase"))
                 except Exception:
@@ -255,6 +286,8 @@ def parse_ennead_banners(
 
             if game_type == 0 and is_chronicled:
                 banner_id = f"genshin_{version.replace('.', '_')}_chronicled"
+            elif matched_collab and matched_collab[0]:
+                banner_id = matched_collab[0]
             elif is_weapon:
                 banner_id = str(b.get("id") or f"ennead_{slug}_weapon_{version}_{phase}")
             else:
@@ -273,6 +306,7 @@ def parse_ennead_banners(
                 catalog_lookup,
                 catalog_path=catalog_path,
                 banner_type=banner_type,
+                banner_id=(matched_collab[0] if matched_collab and matched_collab[0] else None),
                 source_type="trusted_api",
                 verification_status="verified",
             )

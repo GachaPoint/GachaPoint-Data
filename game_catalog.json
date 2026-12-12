@@ -6243,6 +6243,32 @@
             "Когда раздаётся первое «аха»",
             "Upon the First Echo of \"Aha\""
           ]
+        },
+        {
+          "name_ru": "Эллен",
+          "name_en": "Ellen",
+          "rarity": "5★",
+          "type": "CHARACTER",
+          "is_standard": false,
+          "icon_path": "avatars/1/characters/ellen.png",
+          "aliases": [
+            "Эллен",
+            "Ellen",
+            "Ellen Joe",
+            "Эллен Джо"
+          ]
+        },
+        {
+          "name_ru": "Астра Яо",
+          "name_en": "Astra Yao",
+          "rarity": "5★",
+          "type": "CHARACTER",
+          "is_standard": false,
+          "icon_path": "avatars/1/characters/astra_yao.png",
+          "aliases": [
+            "Астра Яо",
+            "Astra Yao"
+          ]
         }
       ]
     },
@@ -8351,7 +8377,8 @@
           "icon_path": "avatars/2/weapons/dragonfire_mirage.png",
           "aliases": [
             "Dragonfire Mirage",
-            "Огнедышащий мираж"
+            "Огнедышащий мираж",
+            "Scorching Breath"
           ]
         },
         {
@@ -8363,7 +8390,8 @@
           "icon_path": "avatars/2/weapons/iridescent_starsong.png",
           "aliases": [
             "Iridescent Starsong",
-            "Звёздные переливы"
+            "Звёздные переливы",
+            "Grand Nocturne"
           ]
         },
         {
@@ -8433,6 +8461,28 @@
           "aliases": [
             "Requiem Araneae",
             "A Thousand Silken Threads"
+          ]
+        },
+        {
+          "name_ru": "Ten Ton Top",
+          "name_en": "Ten Ton Top",
+          "rarity": "A",
+          "type": "WEAPON",
+          "is_standard": false,
+          "icon_path": "avatars/2/weapons/ten_ton_top.png",
+          "aliases": [
+            "Ten Ton Top"
+          ]
+        },
+        {
+          "name_ru": "Stampede Accident",
+          "name_en": "Stampede Accident",
+          "rarity": "A",
+          "type": "WEAPON",
+          "is_standard": false,
+          "icon_path": "avatars/2/weapons/stampede_accident.png",
+          "aliases": [
+            "Stampede Accident"
           ]
         }
       ]

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T23:36:41Z",
+  "updated_at": "2026-12-12T05:51:23Z",
   "games": [
     {
       "game_type": 0,
@@ -5831,6 +5831,38 @@
           "source_type": "trusted_api",
           "verification_status": "verified",
           "verified_at": "2026-12-11T23:36:40Z"
+        },
+        {
+          "id": "hsr_4_8_collab",
+          "type": "COLLAB",
+          "version": "4.8",
+          "phase": 1,
+          "start_date": "2026-12-23",
+          "end_date": "2027-01-31",
+          "status": "ANNOUNCED",
+          "featured_five_stars_ru": [
+            "Эллен",
+            "Астра Яо"
+          ],
+          "featured_five_stars_en": [
+            "Ellen",
+            "Astra Yao"
+          ],
+          "featured_four_stars_ru": [
+            "Наташа",
+            "Пела",
+            "Ханья"
+          ],
+          "featured_four_stars_en": [
+            "Natasha",
+            "Pela",
+            "Hanya"
+          ],
+          "source_url": "https://api.ennead.cc/mihoyo/starrail/calendar",
+          "source_id": "ennead_starrail_4.8_collab",
+          "source_type": "manual_in_game",
+          "verification_status": "verified",
+          "verified_at": "2026-12-12T08:50:00Z"
         },
         {
           "id": "hsr_4_8_2",

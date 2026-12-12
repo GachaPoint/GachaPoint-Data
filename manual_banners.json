@@ -2,6 +2,39 @@
   "schema_version": 1,
   "banners_schedule": [
     {
+      "id": "hsr_4_8_collab",
+      "game_type": 1,
+      "type": "COLLAB",
+      "version": "4.8",
+      "phase": 1,
+      "start_date": "2026-12-23",
+      "end_date": "2027-01-31",
+      "status": "ANNOUNCED",
+      "featured_five_stars_ru": [
+        "Эллен",
+        "Астра Яо"
+      ],
+      "featured_five_stars_en": [
+        "Ellen",
+        "Astra Yao"
+      ],
+      "featured_four_stars_ru": [
+        "Наташа",
+        "Пела",
+        "Ханья"
+      ],
+      "featured_four_stars_en": [
+        "Natasha",
+        "Pela",
+        "Hanya"
+      ],
+      "source_url": "https://api.ennead.cc/mihoyo/starrail/calendar",
+      "source_id": "ennead_starrail_4.8_collab",
+      "source_type": "manual_in_game",
+      "verification_status": "verified",
+      "verified_at": "2026-12-12T08:50:00Z"
+    },
+    {
       "id": "zzz_3_4_collab",
       "game_type": 2,
       "type": "COLLAB",

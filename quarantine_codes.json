@@ -1,5 +1,28 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T02:38:40Z",
-  "codes": []
+  "updated_at": "2026-12-12T09:25:02Z",
+  "codes": [
+    {
+      "id": "scraped_2_sunbringercombat34",
+      "game_type": 2,
+      "code": "SUNBRINGERCOMBAT34",
+      "rewards_description_ru": "50 Полихромов",
+      "rewards_description_en": "50 Polychromes",
+      "reward_types": [
+        "POLYCHROME"
+      ],
+      "status": "ACTIVE",
+      "expires_at": null,
+      "expiry_confidence": "unknown",
+      "created_at": "2026-12-05T12:00:00Z",
+      "source_url": "https://x.com/HoYoFair_0/status/2129199106312798233",
+      "source_type": "community",
+      "verification_status": "unverified",
+      "is_stream": false,
+      "is_active": true,
+      "quarantine_reason": "official_source_not_found",
+      "last_checked_at": "2026-12-12T09:23:34Z",
+      "last_notified_at": "2026-12-12T09:23:34Z"
+    }
+  ]
 }

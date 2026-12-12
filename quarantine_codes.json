@@ -1,48 +1,5 @@
 {
   "schema_version": 1,
   "updated_at": "2026-12-12T02:38:40Z",
-  "codes": [
-    {
-      "id": "ennead_1_4tksx77y58qk",
-      "game_type": 1,
-      "code": "4TKSX77Y58QK",
-      "rewards_description_ru": "Внутриигровые награды",
-      "rewards_description_en": "In-game rewards",
-      "reward_types": [],
-      "status": "ACTIVE",
-      "expires_at": null,
-      "expiry_confidence": "unknown",
-      "created_at": "2026-11-20T11:25:50Z",
-      "source_url": "https://api.ennead.cc/mihoyo/starrail/codes",
-      "source_type": "trusted_api",
-      "verification_status": "unverified",
-      "is_stream": false,
-      "is_active": true,
-      "quarantine_reason": "official_source_not_found",
-      "last_notified_at": "2026-12-12T02:37:22Z",
-      "last_checked_at": "2026-12-12T02:37:22Z"
-    },
-    {
-      "id": "scraped_2_sunbringercombat34",
-      "game_type": 2,
-      "code": "SUNBRINGERCOMBAT34",
-      "rewards_description_ru": "50 Полихромов",
-      "rewards_description_en": "50 Polychromes",
-      "reward_types": [
-        "POLYCHROME"
-      ],
-      "status": "ACTIVE",
-      "expires_at": null,
-      "expiry_confidence": "unknown",
-      "created_at": "2026-12-05T12:00:00Z",
-      "source_url": "https://x.com/HoYoFair_0/status/2129199106312798233",
-      "source_type": "community",
-      "verification_status": "unverified",
-      "is_stream": false,
-      "is_active": true,
-      "quarantine_reason": "official_source_not_found",
-      "last_notified_at": "2026-12-07T02:41:20Z",
-      "last_checked_at": "2026-12-12T02:37:22Z"
-    }
-  ]
+  "codes": []
 }

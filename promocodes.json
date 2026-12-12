@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T02:38:40Z",
+  "updated_at": "2026-12-12T05:14:57Z",
   "codes": [
     {
       "id": "ennead_0_gs73xanlrt",
@@ -340,8 +340,8 @@
       "is_active": true,
       "verification_status": "verified",
       "expiry_confidence": "unknown",
-      "verified_at": "2026-12-12T02:37:20Z",
-      "source_type": "trusted_api",
+      "verified_at": "2026-12-12T05:14:57Z",
+      "source_type": "manual_in_game",
       "checked_note": "",
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes"
     },
@@ -362,8 +362,8 @@
       "expires_at": null,
       "verification_status": "verified",
       "expiry_confidence": "unknown",
-      "verified_at": "2026-12-12T02:37:20Z",
-      "source_type": "trusted_api",
+      "verified_at": "2026-12-12T05:14:57Z",
+      "source_type": "manual_in_game",
       "checked_note": "",
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes"
     },
@@ -391,6 +391,29 @@
       "is_active": true
     },
     {
+      "id": "scraped_0_archonsanswers",
+      "game_type": 0,
+      "code": "ARCHONSANSWERS",
+      "rewards_description_ru": "40 Камней Истока, 30 000 Моры, 3 Опыта героя",
+      "rewards_description_en": "40 Primogems, 30 000 Mora, 3 Hero's Wit",
+      "reward_types": [
+        "PRIMOGEM",
+        "MORA",
+        "EXP"
+      ],
+      "status": "ACTIVE",
+      "expires_at": null,
+      "expiry_confidence": "unknown",
+      "created_at": "2026-11-15T12:00:00Z",
+      "source_url": "https://x.com/GenshinImpact/status/2122162757814637041",
+      "is_stream": false,
+      "is_active": true,
+      "verification_status": "verified",
+      "verified_at": "2026-12-12T05:14:57Z",
+      "source_type": "manual_in_game",
+      "checked_note": ""
+    },
+    {
       "id": "scraped_0_mijiq23v2437",
       "game_type": 0,
       "code": "MIJIQ23V2437",
@@ -407,7 +430,28 @@
       "is_active": true,
       "verification_status": "verified",
       "expiry_confidence": "unknown",
-      "verified_at": "2026-12-02T06:02:09Z",
+      "verified_at": "2026-12-12T05:14:57Z",
+      "source_type": "manual_in_game",
+      "checked_note": "",
+      "source_url": "https://genshin-impact.fandom.com/wiki/Promotional_Code"
+    },
+    {
+      "id": "genshin_pnkz3wlnn8g6",
+      "game_type": 0,
+      "code": "PNKZ3WLNN8G6",
+      "status": "ACTIVE",
+      "is_stream": false,
+      "is_active": true,
+      "rewards_description_ru": "5 Teachings of Charity, 5 Teachings of Fortitude, 5 Teachings of Glory",
+      "rewards_description_en": "5 Teachings of Charity, 5 Teachings of Fortitude, 5 Teachings of Glory",
+      "reward_types": [
+        "ITEM"
+      ],
+      "created_at": "2026-10-01T12:00:00Z",
+      "expires_at": null,
+      "verification_status": "verified",
+      "expiry_confidence": "unknown",
+      "verified_at": "2026-12-12T05:14:57Z",
       "source_type": "manual_in_game",
       "checked_note": "",
       "source_url": "https://genshin-impact.fandom.com/wiki/Promotional_Code"
@@ -595,6 +639,94 @@
       "verified_at": "2026-12-01T14:12:09Z",
       "is_stream": false,
       "is_active": true
+    },
+    {
+      "id": "ennead_1_4tksx77y58qk",
+      "game_type": 1,
+      "code": "4TKSX77Y58QK",
+      "rewards_description_ru": "30 Звёздного нефрита, 3 Путеводителя путешественника, 5 Конденсированного нефрита, 4 Утраченные золотые частицы, 20 000 Кредитов",
+      "rewards_description_en": "30 Stellar Jade, 3 Traveler's Guides, 5 Condensed Aether, 4 Lost Gold Fragments, 20 000 Credits",
+      "reward_types": [
+        "JADE",
+        "EXP",
+        "EXP_MATERIAL",
+        "CREDIT"
+      ],
+      "status": "ACTIVE",
+      "expires_at": null,
+      "expiry_confidence": "unknown",
+      "created_at": "2026-11-20T11:25:50Z",
+      "source_url": "https://api.ennead.cc/mihoyo/starrail/codes",
+      "source_type": "manual_in_game",
+      "verification_status": "verified",
+      "is_stream": false,
+      "is_active": true,
+      "verified_at": "2026-12-12T05:14:57Z",
+      "checked_note": ""
+    },
+    {
+      "id": "hsr_nsjr3b97zz5x",
+      "game_type": 1,
+      "code": "NSJR3B97ZZ5X",
+      "status": "ACTIVE",
+      "is_stream": false,
+      "is_active": true,
+      "rewards_description_ru": "50 Звёздного нефрита, 10 000 Кредитов",
+      "rewards_description_en": "50 Stellar Jade, 10 000 Credits",
+      "reward_types": [
+        "JADE",
+        "CREDIT"
+      ],
+      "created_at": "2026-08-16T12:00:00Z",
+      "expires_at": null,
+      "verification_status": "verified",
+      "expiry_confidence": "unknown",
+      "verified_at": "2026-12-12T05:14:57Z",
+      "source_type": "manual_in_game",
+      "checked_note": "",
+      "source_url": "https://honkai-star-rail.fandom.com/wiki/Redemption_Code"
+    },
+    {
+      "id": "hsr_bestcoffeeever",
+      "game_type": 1,
+      "code": "BESTCOFFEEEVER",
+      "status": "ACTIVE",
+      "is_stream": false,
+      "is_active": true,
+      "rewards_description_ru": "3 Путеводителей",
+      "rewards_description_en": "3 Traveler's Guides",
+      "reward_types": [
+        "EXP"
+      ],
+      "created_at": "2026-07-24T12:00:00Z",
+      "expires_at": null,
+      "verification_status": "verified",
+      "expiry_confidence": "unknown",
+      "verified_at": "2026-12-12T05:14:57Z",
+      "source_type": "manual_in_game",
+      "checked_note": "",
+      "source_url": "https://honkai-star-rail.fandom.com/wiki/Redemption_Code"
+    },
+    {
+      "id": "hsr_starrailfate2026",
+      "game_type": 1,
+      "code": "STARRAILFATE2026",
+      "status": "ACTIVE",
+      "is_stream": false,
+      "is_active": true,
+      "rewards_description_ru": "3 Путеводителей",
+      "rewards_description_en": "3 Traveler's Guides",
+      "reward_types": [
+        "EXP"
+      ],
+      "created_at": "2026-07-24T12:00:00Z",
+      "expires_at": null,
+      "verification_status": "verified",
+      "expiry_confidence": "unknown",
+      "verified_at": "2026-12-12T05:14:57Z",
+      "source_type": "manual_in_game",
+      "checked_note": "",
+      "source_url": "https://honkai-star-rail.fandom.com/wiki/Redemption_Code"
     },
     {
       "id": "hsr_creationnymph",
@@ -822,6 +954,114 @@
       "is_stream": false,
       "is_active": true,
       "source_id": "167509"
+    },
+    {
+      "id": "zzz_inkshift33",
+      "game_type": 2,
+      "code": "INKSHIFT33",
+      "status": "ACTIVE",
+      "is_stream": false,
+      "is_active": true,
+      "rewards_description_ru": "20 Полихромов, 2 222 Денни",
+      "rewards_description_en": "20 Polychromes, 2 222 Dennies",
+      "reward_types": [
+        "POLYCHROME",
+        "DENNY"
+      ],
+      "created_at": "2026-12-01T05:55:12Z",
+      "expires_at": null,
+      "verification_status": "verified",
+      "expiry_confidence": "unknown",
+      "verified_at": "2026-12-12T05:14:57Z",
+      "source_type": "manual_in_game",
+      "checked_note": "",
+      "source_url": "https://zenless-zone-zero.fandom.com/wiki/Redemption_Code"
+    },
+    {
+      "id": "zzz_levelup33",
+      "game_type": 2,
+      "code": "LEVELUP33",
+      "status": "ACTIVE",
+      "is_stream": false,
+      "is_active": true,
+      "rewards_description_ru": "20 Полихромов, 2 222 Денни",
+      "rewards_description_en": "20 Polychromes, 2 222 Dennies",
+      "reward_types": [
+        "POLYCHROME",
+        "DENNY"
+      ],
+      "created_at": "2026-12-01T05:55:12Z",
+      "expires_at": null,
+      "verification_status": "verified",
+      "expiry_confidence": "unknown",
+      "verified_at": "2026-12-12T05:14:57Z",
+      "source_type": "manual_in_game",
+      "checked_note": "",
+      "source_url": "https://zenless-zone-zero.fandom.com/wiki/Redemption_Code"
+    },
+    {
+      "id": "zzz_hollowrun33",
+      "game_type": 2,
+      "code": "HOLLOWRUN33",
+      "status": "ACTIVE",
+      "is_stream": false,
+      "is_active": true,
+      "rewards_description_ru": "20 Полихромов, 2 222 Денни",
+      "rewards_description_en": "20 Polychromes, 2 222 Dennies",
+      "reward_types": [
+        "POLYCHROME",
+        "DENNY"
+      ],
+      "created_at": "2026-12-01T05:55:12Z",
+      "expires_at": null,
+      "verification_status": "verified",
+      "expiry_confidence": "unknown",
+      "verified_at": "2026-12-12T05:14:57Z",
+      "source_type": "manual_in_game",
+      "checked_note": "",
+      "source_url": "https://zenless-zone-zero.fandom.com/wiki/Redemption_Code"
+    },
+    {
+      "id": "zzz_zzzgfn24",
+      "game_type": 2,
+      "code": "ZZZGFN24",
+      "status": "ACTIVE",
+      "is_stream": false,
+      "is_active": true,
+      "rewards_description_ru": "20 000 Денни, 3 Журнала специалиста, 3 Источника питания",
+      "rewards_description_en": "20,000 Dennies, 3 Specialist Logs, 3 Power Supplies",
+      "reward_types": [
+        "DENNY",
+        "EXP"
+      ],
+      "created_at": "2026-10-01T00:00:00Z",
+      "expires_at": null,
+      "verification_status": "verified",
+      "expiry_confidence": "unknown",
+      "verified_at": "2026-12-12T05:14:57Z",
+      "source_type": "manual_in_game",
+      "checked_note": ""
+    },
+    {
+      "id": "zzz_zzz2year",
+      "game_type": 2,
+      "code": "ZZZ2YEAR",
+      "status": "ACTIVE",
+      "is_stream": false,
+      "is_active": true,
+      "rewards_description_ru": "50 Полихромов",
+      "rewards_description_en": "50 Polychromes",
+      "reward_types": [
+        "POLYCHROME"
+      ],
+      "created_at": "2026-07-18T12:00:00Z",
+      "expires_at": null,
+      "verification_status": "verified",
+      "expiry_confidence": "unknown",
+      "verified_at": "2026-12-12T05:14:57Z",
+      "source_type": "manual_in_game",
+      "checked_note": "",
+      "source_url": "https://x.com/ZZZ_EN/status/2078328912094929015"
     },
     {
       "id": "zzz_zenlessgift",
@@ -1066,95 +1306,6 @@
       "verified_at": "2026-12-02T14:34:48Z",
       "is_stream": false,
       "is_active": false
-    },
-    {
-      "id": "zzz_inkshift33",
-      "game_type": 2,
-      "code": "INKSHIFT33",
-      "status": "EXPIRED",
-      "is_stream": false,
-      "is_active": false,
-      "rewards_description_ru": "20 Полихромов, 2 222 Денни",
-      "rewards_description_en": "20 Polychromes, 2 222 Dennies",
-      "reward_types": [
-        "POLYCHROME",
-        "DENNY"
-      ],
-      "created_at": "2026-12-01T05:55:12Z",
-      "expires_at": "2026-12-02T23:59:59Z",
-      "verification_status": "verified",
-      "expiry_confidence": "official",
-      "verified_at": "2026-12-02T06:02:10Z",
-      "source_type": "manual_in_game",
-      "checked_note": "",
-      "source_url": "https://zenless-zone-zero.fandom.com/wiki/Redemption_Code"
-    },
-    {
-      "id": "zzz_levelup33",
-      "game_type": 2,
-      "code": "LEVELUP33",
-      "status": "EXPIRED",
-      "is_stream": false,
-      "is_active": false,
-      "rewards_description_ru": "20 Полихромов, 2 222 Денни",
-      "rewards_description_en": "20 Polychromes, 2 222 Dennies",
-      "reward_types": [
-        "POLYCHROME",
-        "DENNY"
-      ],
-      "created_at": "2026-12-01T05:55:12Z",
-      "expires_at": "2026-12-02T23:59:59Z",
-      "verification_status": "verified",
-      "expiry_confidence": "official",
-      "verified_at": "2026-12-02T06:02:10Z",
-      "source_type": "manual_in_game",
-      "checked_note": "",
-      "source_url": "https://zenless-zone-zero.fandom.com/wiki/Redemption_Code"
-    },
-    {
-      "id": "zzz_hollowrun33",
-      "game_type": 2,
-      "code": "HOLLOWRUN33",
-      "status": "EXPIRED",
-      "is_stream": false,
-      "is_active": false,
-      "rewards_description_ru": "20 Полихромов, 2 222 Денни",
-      "rewards_description_en": "20 Polychromes, 2 222 Dennies",
-      "reward_types": [
-        "POLYCHROME",
-        "DENNY"
-      ],
-      "created_at": "2026-12-01T05:55:12Z",
-      "expires_at": "2026-12-02T23:59:59Z",
-      "verification_status": "verified",
-      "expiry_confidence": "official",
-      "verified_at": "2026-12-02T06:02:10Z",
-      "source_type": "manual_in_game",
-      "checked_note": "",
-      "source_url": "https://zenless-zone-zero.fandom.com/wiki/Redemption_Code"
-    },
-    {
-      "id": "scraped_0_archonsanswers",
-      "game_type": 0,
-      "code": "ARCHONSANSWERS",
-      "rewards_description_ru": "40 Камней Истока, 30 000 Моры, 3 Опыта героя",
-      "rewards_description_en": "40 Primogems, 30 000 Mora, 3 Hero's Wit",
-      "reward_types": [
-        "PRIMOGEM",
-        "MORA",
-        "EXP"
-      ],
-      "status": "EXPIRED",
-      "expires_at": "2026-11-26T23:59:59Z",
-      "expiry_confidence": "official",
-      "created_at": "2026-11-15T12:00:00Z",
-      "source_url": "https://x.com/GenshinImpact/status/2122162757814637041",
-      "is_stream": false,
-      "is_active": false,
-      "verification_status": "verified",
-      "verified_at": "2026-12-02T06:02:09Z",
-      "source_type": "community",
-      "checked_note": ""
     },
     {
       "id": "scraped_2_sunchaser",
@@ -1530,48 +1681,6 @@
       "verified_at": "2026-11-23T13:17:41Z"
     },
     {
-      "id": "genshin_pnkz3wlnn8g6",
-      "game_type": 0,
-      "code": "PNKZ3WLNN8G6",
-      "status": "EXPIRED",
-      "is_stream": false,
-      "is_active": false,
-      "rewards_description_ru": "5 Teachings of Charity, 5 Teachings of Fortitude, 5 Teachings of Glory",
-      "rewards_description_en": "5 Teachings of Charity, 5 Teachings of Fortitude, 5 Teachings of Glory",
-      "reward_types": [
-        "ITEM"
-      ],
-      "created_at": "2026-10-01T12:00:00Z",
-      "expires_at": null,
-      "verification_status": "verified",
-      "expiry_confidence": "unknown",
-      "verified_at": "2026-11-23T13:17:41Z",
-      "source_type": "manual_in_game",
-      "checked_note": "",
-      "source_url": "https://genshin-impact.fandom.com/wiki/Promotional_Code"
-    },
-    {
-      "id": "zzz_zzzgfn24",
-      "game_type": 2,
-      "code": "ZZZGFN24",
-      "status": "EXPIRED",
-      "is_stream": false,
-      "is_active": false,
-      "rewards_description_ru": "20 000 Денни, 3 Журнала специалиста, 3 Источника питания",
-      "rewards_description_en": "20,000 Dennies, 3 Specialist Logs, 3 Power Supplies",
-      "reward_types": [
-        "DENNY",
-        "EXP"
-      ],
-      "created_at": "2026-10-01T00:00:00Z",
-      "expires_at": null,
-      "verification_status": "verified",
-      "expiry_confidence": "unknown",
-      "verified_at": "2026-11-16T07:22:04Z",
-      "source_type": "manual_in_game",
-      "checked_note": ""
-    },
-    {
       "id": "genshin_balletcollab",
       "game_type": 0,
       "code": "BALLETCOLLAB",
@@ -1699,27 +1808,6 @@
       "verified_at": "2026-12-02T06:02:09Z"
     },
     {
-      "id": "zzz_zzz2year",
-      "game_type": 2,
-      "code": "ZZZ2YEAR",
-      "status": "EXPIRED",
-      "is_stream": false,
-      "is_active": false,
-      "rewards_description_ru": "50 Полихромов",
-      "rewards_description_en": "50 Polychromes",
-      "reward_types": [
-        "POLYCHROME"
-      ],
-      "created_at": "2026-07-18T12:00:00Z",
-      "expires_at": "2026-09-08T23:59:59Z",
-      "verification_status": "verified",
-      "expiry_confidence": "official",
-      "verified_at": "2026-12-02T06:02:10Z",
-      "source_type": "community",
-      "checked_note": "",
-      "source_url": "https://x.com/ZZZ_EN/status/2078328912094929015"
-    },
-    {
       "id": "genshin_genshinsummernight",
       "game_type": 0,
       "code": "GENSHINSUMMERNIGHT",
@@ -1736,28 +1824,6 @@
       "expires_at": "2026-08-31T23:59:59Z",
       "verification_status": "legacy",
       "expiry_confidence": "estimated"
-    },
-    {
-      "id": "hsr_nsjr3b97zz5x",
-      "game_type": 1,
-      "code": "NSJR3B97ZZ5X",
-      "status": "EXPIRED",
-      "is_stream": false,
-      "is_active": false,
-      "rewards_description_ru": "50 Звёздного нефрита, 10 000 Кредитов",
-      "rewards_description_en": "50 Stellar Jade, 10 000 Credits",
-      "reward_types": [
-        "JADE",
-        "CREDIT"
-      ],
-      "created_at": "2026-08-16T12:00:00Z",
-      "expires_at": "2026-08-16T23:59:59Z",
-      "verification_status": "verified",
-      "expiry_confidence": "official",
-      "verified_at": "2026-12-02T06:02:09Z",
-      "source_type": "community",
-      "checked_note": "",
-      "source_url": "https://honkai-star-rail.fandom.com/wiki/Redemption_Code"
     },
     {
       "id": "scraped_1_yajq2tr6zy2p",
@@ -1820,48 +1886,6 @@
       "source_url": "https://honkai-star-rail.fandom.com/wiki/Redemption_Code",
       "source_type": "community",
       "verified_at": "2026-12-02T06:02:09Z"
-    },
-    {
-      "id": "hsr_bestcoffeeever",
-      "game_type": 1,
-      "code": "BESTCOFFEEEVER",
-      "status": "EXPIRED",
-      "is_stream": false,
-      "is_active": false,
-      "rewards_description_ru": "3 Путеводителей",
-      "rewards_description_en": "3 Traveler's Guides",
-      "reward_types": [
-        "EXP"
-      ],
-      "created_at": "2026-07-24T12:00:00Z",
-      "expires_at": "2026-07-24T23:59:59Z",
-      "verification_status": "verified",
-      "expiry_confidence": "official",
-      "verified_at": "2026-12-02T06:02:09Z",
-      "source_type": "community",
-      "checked_note": "",
-      "source_url": "https://honkai-star-rail.fandom.com/wiki/Redemption_Code"
-    },
-    {
-      "id": "hsr_starrailfate2026",
-      "game_type": 1,
-      "code": "STARRAILFATE2026",
-      "status": "EXPIRED",
-      "is_stream": false,
-      "is_active": false,
-      "rewards_description_ru": "3 Путеводителей",
-      "rewards_description_en": "3 Traveler's Guides",
-      "reward_types": [
-        "EXP"
-      ],
-      "created_at": "2026-07-24T12:00:00Z",
-      "expires_at": "2026-07-24T23:59:59Z",
-      "verification_status": "verified",
-      "expiry_confidence": "official",
-      "verified_at": "2026-12-02T06:02:09Z",
-      "source_type": "community",
-      "checked_note": "",
-      "source_url": "https://honkai-star-rail.fandom.com/wiki/Redemption_Code"
     },
     {
       "id": "zzz_zzzy2anniv",

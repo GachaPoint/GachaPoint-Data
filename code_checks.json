@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "checked_at": "2026-11-16T07:22:04Z",
+  "checked_at": "2026-12-12T05:14:57Z",
   "instructions": "Set result to ok, expired, or invalid. Set expires_at (ISO-8601) if the in-game screen shows it.",
   "results": [
     {
@@ -161,6 +161,13 @@
       "code": "ARCHONSANSWERS",
       "result": "ok",
       "expires_at": "",
+      "note": ""
+    },
+    {
+      "game_type": 1,
+      "code": "4TKSX77Y58QK",
+      "result": "ok",
+      "expires_at": null,
       "note": ""
     }
   ]

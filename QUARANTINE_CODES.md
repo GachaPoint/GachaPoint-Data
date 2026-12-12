@@ -32,9 +32,7 @@ The `Verify Promo Code` workflow performs the same steps from GitHub Actions.
 
 ## Current quarantine
 
-| Game | Code | Rewards | Community date | Reason |
-| :--- | :--- | :--- | :---: | :--- |
-| Honkai: Star Rail | `4TKSX77Y58QK` | In-game rewards | 2026-11-20 | No official source found |
+_No codes currently in quarantine._
 
 ## After checking
 

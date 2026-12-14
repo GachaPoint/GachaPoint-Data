@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-12T06:31:36Z",
+  "updated_at": "2026-12-14T05:20:54Z",
   "games": [
     {
       "game_type": 0,
@@ -3705,13 +3705,21 @@
             "Danica",
             "Anastasya"
           ],
-          "featured_four_stars_ru": [],
-          "featured_four_stars_en": [],
-          "source_url": "https://genshin.hoyoverse.com/en/news/detail/167656",
-          "source_id": "167656,167566",
+          "featured_four_stars_ru": [
+            "Алёша",
+            "Лайла",
+            "Сахароза"
+          ],
+          "featured_four_stars_en": [
+            "Alyosha",
+            "Layla",
+            "Sucrose"
+          ],
+          "source_url": "https://genshin.hoyoverse.com/en/news/detail/22037",
+          "source_id": "22037,22038",
           "source_type": "official",
           "verification_status": "verified",
-          "verified_at": "2026-12-12T06:31:31Z"
+          "verified_at": "2026-12-14T05:20:42Z"
         }
       ]
     },

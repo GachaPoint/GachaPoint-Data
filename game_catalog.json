@@ -3739,6 +3739,28 @@
             "Анастасия",
             "Anastasya"
           ]
+        },
+        {
+          "name_ru": "Silverdawn",
+          "name_en": "Silverdawn",
+          "rarity": "5★",
+          "type": "WEAPON",
+          "is_standard": false,
+          "icon_path": "avatars/0/weapons/silverdawn.png",
+          "aliases": [
+            "Silverdawn"
+          ]
+        },
+        {
+          "name_ru": "Torrents of Spring",
+          "name_en": "Torrents of Spring",
+          "rarity": "5★",
+          "type": "WEAPON",
+          "is_standard": false,
+          "icon_path": "avatars/0/weapons/torrents_of_spring.png",
+          "aliases": [
+            "Torrents of Spring"
+          ]
         }
       ]
     },

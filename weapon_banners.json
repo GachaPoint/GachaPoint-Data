@@ -3891,6 +3891,42 @@
           "source_type": "official",
           "verification_status": "verified",
           "verified_at": "2026-12-01T14:13:47Z"
+        },
+        {
+          "id": "genshin_weapon_7_3_1",
+          "type": "WEAPON",
+          "version": "7.3",
+          "phase": 1,
+          "start_date": "2026-12-16",
+          "end_date": "2027-01-05",
+          "status": "ANNOUNCED",
+          "featured_five_stars_ru": [
+            "Silverdawn",
+            "Torrents of Spring"
+          ],
+          "featured_five_stars_en": [
+            "Silverdawn",
+            "Torrents of Spring"
+          ],
+          "featured_four_stars_ru": [
+            "Напевы нежного ветра",
+            "Драконий рык",
+            "Дождерез",
+            "Копьё Фавония",
+            "Церемониальные мемуары"
+          ],
+          "featured_four_stars_en": [
+            "Breezeborne Refrain",
+            "Lion's Roar",
+            "Rainslasher",
+            "Favonius Lance",
+            "Sacrificial Fragments"
+          ],
+          "source_url": "https://genshin.hoyoverse.com/en/news/detail/22043",
+          "source_id": "22043",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2026-12-14T05:20:42Z"
         }
       ]
     },
@@ -7206,5 +7242,5 @@
       ]
     }
   ],
-  "updated_at": "2026-12-03T16:03:39Z"
+  "updated_at": "2026-12-14T05:20:54Z"
 }

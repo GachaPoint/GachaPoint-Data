@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-14T00:24:50Z",
+  "updated_at": "2026-12-14T03:25:03Z",
   "codes": [
     {
       "id": "scraped_2_sunbringercombat34",
@@ -22,7 +22,7 @@
       "is_active": true,
       "quarantine_reason": "official_source_not_found",
       "last_notified_at": "2026-12-12T09:23:34Z",
-      "last_checked_at": "2026-12-14T00:23:38Z"
+      "last_checked_at": "2026-12-14T03:23:34Z"
     }
   ]
 }

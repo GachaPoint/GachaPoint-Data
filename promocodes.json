@@ -1,7 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-15T06:24:52Z",
+  "updated_at": "2026-12-15T09:24:56Z",
   "codes": [
+    {
+      "id": "ennead_0_azhg3skv31lu",
+      "game_type": 0,
+      "code": "AZHG3SKV31LU",
+      "rewards_description_ru": "10 000 Моры, 10 Опыта искателя, 5 Волшебная руда усиления, 5 Курица в остром соусе, 5 Жареная лапша с рыбой",
+      "rewards_description_en": "10 000 Mora, 10 Adventurer's Exp, 5 Fine Enhancement Ore, 5 Jueyun Chili Chicken, 5 Stir-Fried Fish Noodles",
+      "reward_types": [
+        "MORA",
+        "EXP",
+        "EXP_MATERIAL",
+        "FOOD"
+      ],
+      "status": "ACTIVE",
+      "expires_at": null,
+      "expiry_confidence": "unknown",
+      "created_at": "2026-12-15T09:23:37Z",
+      "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
+      "source_type": "trusted_api",
+      "verification_status": "verified",
+      "verified_at": "2026-12-15T09:23:37Z",
+      "is_stream": false,
+      "is_active": true
+    },
     {
       "id": "ennead_0_gs73xanalh",
       "game_type": 0,
@@ -20,7 +43,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -42,7 +65,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -64,7 +87,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -86,7 +109,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -170,7 +193,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -191,7 +214,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -212,7 +235,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -234,7 +257,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -255,7 +278,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -276,7 +299,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -297,7 +320,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -318,7 +341,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -339,7 +362,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -408,7 +431,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/genshin/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -554,7 +577,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/starrail/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -574,7 +597,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/starrail/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -595,7 +618,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/starrail/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -616,7 +639,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/starrail/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -783,7 +806,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -804,7 +827,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -825,7 +848,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -846,7 +869,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -867,7 +890,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -887,7 +910,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/zenless/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true,
       "source_id": "167509"
@@ -995,7 +1018,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -1017,7 +1040,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },
@@ -1060,7 +1083,7 @@
       "verification_status": "verified",
       "expiry_confidence": "unknown",
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "source_type": "trusted_api"
     },
     {
@@ -1080,7 +1103,7 @@
       "verification_status": "verified",
       "expiry_confidence": "unknown",
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "source_type": "trusted_api"
     },
     {
@@ -1100,7 +1123,7 @@
       "verification_status": "verified",
       "expiry_confidence": "unknown",
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "source_type": "trusted_api"
     },
     {
@@ -1120,7 +1143,7 @@
       "verification_status": "verified",
       "expiry_confidence": "unknown",
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "source_type": "trusted_api"
     },
     {
@@ -1140,7 +1163,7 @@
       "verification_status": "verified",
       "expiry_confidence": "unknown",
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "source_type": "trusted_api"
     },
     {
@@ -1161,7 +1184,7 @@
       "source_url": "https://api.ennead.cc/mihoyo/honkai/codes",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2026-12-15T06:23:28Z",
+      "verified_at": "2026-12-15T09:23:37Z",
       "is_stream": false,
       "is_active": true
     },

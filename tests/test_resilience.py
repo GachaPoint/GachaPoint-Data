@@ -6,7 +6,7 @@ import tempfile
 import unittest
 import urllib.error
 from contextlib import redirect_stderr, redirect_stdout
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from unittest import mock
 
 from scripts.parsers import fandom_parser
@@ -394,14 +394,15 @@ class ScopeIsolationTests(unittest.TestCase):
             with open(quarantine_path, "rb") as f:
                 quarantine_before = f.read()
 
+            today = date.today()
             official_banner = {
                 "id": "genshin_9_9_1",
                 "type": "CHARACTER",
                 "game_type": 0,
                 "version": "9.9",
                 "phase": 1,
-                "start_date": "2027-02-01",
-                "end_date": "2027-02-21",
+                "start_date": (today + timedelta(days=10)).isoformat(),
+                "end_date": (today + timedelta(days=31)).isoformat(),
                 "status": "ANNOUNCED",
                 "featured_five_stars_ru": ["Тестовый персонаж"],
                 "featured_five_stars_en": ["Test Character"],
@@ -411,7 +412,7 @@ class ScopeIsolationTests(unittest.TestCase):
                 "source_id": "999",
                 "source_type": "official",
                 "verification_status": "verified",
-                "verified_at": "2026-12-02T00:00:00Z",
+                "verified_at": f"{(today - timedelta(days=6)).isoformat()}T00:00:00Z",
             }
 
             with mock.patch.object(sync_promocodes, "ROOT_DIR", tmp_dir), \

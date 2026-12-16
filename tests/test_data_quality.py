@@ -3,7 +3,7 @@ import os
 import re
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from unittest import mock
 
 from scripts.lib import wiki_assets
@@ -290,6 +290,7 @@ class Stage1ValidationTests(unittest.TestCase):
         )
 
     def test_unresolved_banner_entity_is_blocking_warning(self):
+        today = date.today()
         with tempfile.TemporaryDirectory() as tmp:
             with open(os.path.join(tmp, "banners_schedule.json"), "w", encoding="utf-8") as f:
                 json.dump({
@@ -301,8 +302,8 @@ class Stage1ValidationTests(unittest.TestCase):
                             "type": "CHARACTER",
                             "version": "9.9",
                             "phase": 1,
-                            "start_date": "2027-02-01",
-                            "end_date": "2027-02-21",
+                            "start_date": (today + timedelta(days=10)).isoformat(),
+                            "end_date": (today + timedelta(days=31)).isoformat(),
                             "status": "ANNOUNCED",
                             "featured_five_stars_ru": ["Unknown"],
                             "featured_five_stars_en": ["Unknown"],
@@ -312,7 +313,7 @@ class Stage1ValidationTests(unittest.TestCase):
                             "source_type": "official",
                             "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/123",
                             "source_id": "123",
-                            "verified_at": "2026-12-02T00:00:00Z",
+                            "verified_at": f"{(today - timedelta(days=6)).isoformat()}T00:00:00Z",
                         }],
                     }],
                 }, f)

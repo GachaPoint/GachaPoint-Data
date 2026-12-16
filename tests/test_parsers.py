@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import unittest
+from datetime import date, timedelta
 from unittest import mock
 
 from scripts.parsers import ennead_parser, official_banners_parser
@@ -1003,15 +1004,17 @@ class GenshinEarlyNewsAndQuarantineTests(unittest.TestCase):
             with open(catalog_path, "w", encoding="utf-8") as f:
                 json.dump(catalog_data, f, ensure_ascii=False, indent=2)
 
+            today = date.today()
+            verified_at = f"{(today - timedelta(days=6)).isoformat()}T12:00:00Z"
             known_banner = {
                 "id": "genshin_7_3_1",
                 "type": "CHARACTER",
                 "game_type": 0,
                 "version": "7.3",
                 "phase": 1,
-                "start_date": "2026-12-16",
-                "end_date": "2027-01-06",
-                "status": "ANNOUNCED",
+                "start_date": today.isoformat(),
+                "end_date": (today + timedelta(days=21)).isoformat(),
+                "status": "CURRENT",
                 "featured_five_stars_ru": ["Коломбина"],
                 "featured_five_stars_en": ["Columbina"],
                 "featured_four_stars_ru": [],
@@ -1020,7 +1023,7 @@ class GenshinEarlyNewsAndQuarantineTests(unittest.TestCase):
                 "source_id": "73002",
                 "source_type": "official",
                 "verification_status": "verified",
-                "verified_at": "2026-12-10T12:00:00Z",
+                "verified_at": verified_at,
             }
             missing_banner = {
                 "id": "genshin_7_3_2",
@@ -1028,8 +1031,8 @@ class GenshinEarlyNewsAndQuarantineTests(unittest.TestCase):
                 "game_type": 0,
                 "version": "7.3",
                 "phase": 2,
-                "start_date": "2027-01-06",
-                "end_date": "2027-01-27",
+                "start_date": (today + timedelta(days=21)).isoformat(),
+                "end_date": (today + timedelta(days=42)).isoformat(),
                 "status": "ANNOUNCED",
                 "featured_five_stars_ru": ["UnknownHero"],
                 "featured_five_stars_en": ["UnknownHero"],
@@ -1039,7 +1042,7 @@ class GenshinEarlyNewsAndQuarantineTests(unittest.TestCase):
                 "source_id": "73003",
                 "source_type": "official",
                 "verification_status": "verified",
-                "verified_at": "2026-12-10T12:00:00Z",
+                "verified_at": verified_at,
             }
 
             with mock.patch("scripts.sync.sync_promocodes.add_catalog_entity", return_value=False):

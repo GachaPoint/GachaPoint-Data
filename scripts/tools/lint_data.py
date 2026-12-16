@@ -607,20 +607,41 @@ def lint_quarantine(base_dir: str) -> Tuple[List[str], List[str]]:
     return errors, warnings
 
 
+def parse_args(argv: List[str]) -> Tuple[bool, str]:
+    strict = "--strict" in argv
+    scope = "all"
+    for idx, arg in enumerate(argv):
+        if arg == "--scope" and idx + 1 < len(argv):
+            scope = argv[idx + 1].strip().lower()
+        elif arg.startswith("--scope="):
+            scope = arg.split("=", 1)[1].strip().lower()
+    if scope not in ("all", "codes", "banners"):
+        raise ValueError(f"Unsupported --scope value: {scope}")
+    return strict, scope
+
+
 def main():
     base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    strict = "--strict" in sys.argv
-    print("=== GachaPoint Data Hub Linting & Validation ===")
+    strict, scope = parse_args(sys.argv[1:])
+    print(f"=== GachaPoint Data Hub Linting & Validation (scope={scope}) ===")
 
     advisories: List[str] = []
     catalog_lookup, cat_errors, cat_warnings = lint_catalog(base_dir, advisories=advisories)
-    banner_errors, banner_warnings = lint_banners(
-        base_dir, catalog_lookup, "banners_schedule.json", advisories=advisories
-    )
-    weapon_errors, weapon_warnings = lint_banners(
-        base_dir, catalog_lookup, "weapon_banners.json", advisories=advisories
-    )
-    promo_errors, promo_warnings = lint_promocodes(base_dir, advisories=advisories)
+    banner_errors: List[str] = []
+    banner_warnings: List[str] = []
+    weapon_errors: List[str] = []
+    weapon_warnings: List[str] = []
+    if scope in ("all", "banners"):
+        banner_errors, banner_warnings = lint_banners(
+            base_dir, catalog_lookup, "banners_schedule.json", advisories=advisories
+        )
+        weapon_errors, weapon_warnings = lint_banners(
+            base_dir, catalog_lookup, "weapon_banners.json", advisories=advisories
+        )
+    promo_errors: List[str] = []
+    promo_warnings: List[str] = []
+    if scope in ("all", "codes"):
+        promo_errors, promo_warnings = lint_promocodes(base_dir, advisories=advisories)
     quarantine_errors, quarantine_warnings = lint_quarantine(base_dir)
 
     all_errors = cat_errors + banner_errors + weapon_errors + promo_errors + quarantine_errors

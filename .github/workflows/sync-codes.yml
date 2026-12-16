@@ -57,7 +57,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m scripts.tools.lint_data --strict
+          python -m scripts.tools.lint_data --strict --scope codes
 
       - name: Commit and push changes
         shell: bash

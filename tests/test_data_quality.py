@@ -740,6 +740,12 @@ class Stage1ValidationTests(unittest.TestCase):
             self.assertTrue(any("b_no_icon" in err and "icon_path" in err for err in errors))
             self.assertFalse(any("hi3_ok_63d" in err for err in errors))
 
+    def test_lint_data_parse_args_and_scope_codes(self):
+        self.assertEqual(lint_data.parse_args(["--strict", "--scope", "codes"]), (True, "codes"))
+        self.assertEqual(lint_data.parse_args(["--scope=banners"]), (False, "banners"))
+        with self.assertRaises(ValueError):
+            lint_data.parse_args(["--scope", "invalid"])
+
 
 if __name__ == "__main__":
     unittest.main()

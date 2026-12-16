@@ -3863,7 +3863,7 @@
           "phase": 2,
           "start_date": "2026-11-24",
           "end_date": "2026-12-15",
-          "status": "CURRENT",
+          "status": "EXPIRED",
           "featured_five_stars_ru": [
             "Светоносный осколок луны",
             "Золотая клятва льда"
@@ -3899,7 +3899,7 @@
           "phase": 1,
           "start_date": "2026-12-16",
           "end_date": "2027-01-05",
-          "status": "ANNOUNCED",
+          "status": "CURRENT",
           "featured_five_stars_ru": [
             "Silverdawn",
             "Torrents of Spring"
@@ -7242,5 +7242,5 @@
       ]
     }
   ],
-  "updated_at": "2026-12-14T05:20:54Z"
+  "updated_at": "2026-12-16T05:20:42Z"
 }

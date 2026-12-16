@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-14T05:20:54Z",
+  "updated_at": "2026-12-16T05:20:42Z",
   "games": [
     {
       "game_type": 0,
@@ -3624,7 +3624,7 @@
           "phase": 2,
           "start_date": "2026-11-24",
           "end_date": "2026-12-15",
-          "status": "CURRENT",
+          "status": "EXPIRED",
           "featured_five_stars_ru": [
             "Цзы Бай",
             "Линнея"
@@ -3656,7 +3656,7 @@
           "phase": 2,
           "start_date": "2026-11-24",
           "end_date": "2026-12-15",
-          "status": "CURRENT",
+          "status": "EXPIRED",
           "featured_five_stars_ru": [
             "Вареса",
             "Часка",
@@ -3696,7 +3696,7 @@
           "phase": 1,
           "start_date": "2026-12-16",
           "end_date": "2027-01-06",
-          "status": "ANNOUNCED",
+          "status": "CURRENT",
           "featured_five_stars_ru": [
             "Даника",
             "Анастасия"

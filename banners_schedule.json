@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-16T05:20:42Z",
+  "updated_at": "2026-12-21T14:32:37Z",
   "games": [
     {
       "game_type": 0,
@@ -7276,6 +7276,12 @@
     {
       "game_type": 3,
       "patches": [
+        {
+          "version": "9.2",
+          "title": "Alone in the Vast Beyond",
+          "start_date": "2026-12-24",
+          "end_date": ""
+        },
         {
           "version": "9.1",
           "title": "A New Page in Time",

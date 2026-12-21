@@ -1314,6 +1314,96 @@ class GenshinEarlyNewsAndQuarantineTests(unittest.TestCase):
             self.assertEqual(saved_item["name_ru"], "Анастасия")
             self.assertEqual(saved_item["name_en"], "Anastasya")
 
+    def test_genshin_phase_2_with_one_day_overlap(self):
+        import json
+        import tempfile
+        from unittest import mock
+        from scripts.parsers import official_banners_parser
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cat_path = os.path.join(tmpdir, "game_catalog.json")
+            banners_path = os.path.join(tmpdir, "banners_schedule.json")
+            with open(cat_path, "w", encoding="utf-8") as f:
+                json.dump({"schema_version": 1, "games": [{"game_type": 0, "items": []}]}, f)
+            with open(banners_path, "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "schema_version": 1,
+                        "games": [
+                            {
+                                "game_type": 0,
+                                "patches": [
+                                    {"version": "7.3", "start_date": "2026-12-16", "end_date": "2027-01-27"}
+                                ],
+                                "banners": [
+                                    {
+                                        "id": "genshin_7_3_1",
+                                        "type": "CHARACTER",
+                                        "version": "7.3",
+                                        "phase": 1,
+                                        "start_date": "2026-12-16",
+                                        "end_date": "2027-01-06",
+                                    }
+                                ],
+                            }
+                        ],
+                    },
+                    f,
+                )
+
+            catalog_lookup = {
+                0: {
+                    "furina": {"name_ru": "Фурина", "name_en": "Furina", "rarity": "5★", "type": "CHARACTER"},
+                    "charlotte": {"name_ru": "Шарлотта", "name_en": "Charlotte", "rarity": "4★", "type": "CHARACTER"},
+                    "splendor of tranquil waters": {
+                        "name_ru": "Блеск тихих вод",
+                        "name_en": "Splendor of Tranquil Waters",
+                        "rarity": "5★",
+                        "type": "WEAPON",
+                    },
+                }
+            }
+            fake_ann_payload = {
+                "data": {
+                    "list": [
+                        {
+                            "ann_id": 22100,
+                            "title": 'Event Wish "Chanson of Many Waters" - Boosted Drop Rate for Furina!',
+                            "content": (
+                                "Version 7.3 Event Wish Duration: 2027/01/05 18:00:00 – 2027/01/26 14:59:59. "
+                                'Event-exclusive 5-star character "Endless Solo of Solitude" Furina (Hydro) '
+                                'and 4-star character "Lens of Verity" Charlotte (Cryo).'
+                            ),
+                        },
+                        {
+                            "ann_id": 22101,
+                            "title": 'Event Wish "Epitome Invocation" - Boosted Drop Rate for Splendor of Tranquil Waters!',
+                            "content": (
+                                "Version 7.3 Event Wish Duration: 2027/01/05 18:00:00 – 2027/01/26 14:59:59. "
+                                "Splendor of Tranquil Waters (Sword)."
+                            ),
+                        },
+                    ]
+                }
+            }
+
+            with mock.patch.object(official_banners_parser, "fetch_content_list", return_value=[]), \
+                    mock.patch.object(official_banners_parser, "_fetch_genshin_hoyolab_posts", return_value=[]), \
+                    mock.patch.object(
+                        official_banners_parser,
+                        "fetch_json",
+                        side_effect=lambda url, **kw: fake_ann_payload if "getAnnContent" in url else {"data": {"list": []}},
+                    ):
+                banners, _ = parse_genshin_data(catalog_lookup, catalog_path=cat_path)
+
+            by_type = {b["type"]: b for b in banners}
+            self.assertIn("CHARACTER", by_type)
+            self.assertEqual(by_type["CHARACTER"]["id"], "genshin_7_3_2")
+            self.assertEqual(by_type["CHARACTER"]["phase"], 2)
+            self.assertIn("WEAPON", by_type)
+            self.assertEqual(by_type["WEAPON"]["id"], "genshin_weapon_7_3_2")
+            self.assertEqual(by_type["WEAPON"]["phase"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

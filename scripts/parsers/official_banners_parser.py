@@ -1028,7 +1028,7 @@ def parse_genshin_data(
                     w_phase = ep
                     break
             else:
-                if (ver, 1) in existing_phases and cand["start_date"] >= existing_phases[(ver, 1)]["end_date"]:
+                if (ver, 1) in existing_phases and cand["start_date"] >= _add_days(existing_phases[(ver, 1)]["end_date"], -1):
                     w_phase = 2
         slot = (ver, w_phase)
         existing_c = weapon_by_slot.get(slot)
@@ -1062,7 +1062,7 @@ def parse_genshin_data(
         c_phase = 1
         if (ver, 1) in existing_phases:
             ex_e = existing_phases[(ver, 1)]["end_date"]
-            if cand["start_date"] >= ex_e:
+            if cand["start_date"] >= _add_days(ex_e, -1):
                 c_phase = 2
         b = make_banner(
             0, cand["version"], c_phase, cand["start_date"], cand["end_date"],
@@ -1141,7 +1141,7 @@ def parse_genshin_data(
         else:
             prev_phases = [
                 ep for (ev, ep), ex_info in existing_phases.items()
-                if ev == version and ex_info["end_date"] <= start_date
+                if ev == version and _add_days(ex_info["end_date"], -1) <= start_date
             ]
             phase = (max(prev_phases) + 1) if prev_phases else 1
 

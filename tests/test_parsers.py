@@ -670,6 +670,97 @@ class Stage5BannerParserSnapshotTests(unittest.TestCase):
         self.assertEqual(five_new, ["Celestial Compass"])
         self.assertEqual(four_new, [])
 
+        divine_key_text = (
+            'New AstralOp Vita debuts. Divine Key "Feather-Decked Terminal" and '
+            '"Composer of the Stars Above" stigma set will be available in Equipment Supply. '
+            "3. Featured event begins."
+        )
+        five_dk, four_dk = extract_hi3_weapons_by_rarity(divine_key_text, lookup)
+        self.assertEqual(five_dk, ["Feather-Decked Terminal"])
+        self.assertEqual(four_dk, [])
+
+    def test_hi3_patch_without_battlesuit_and_hoyolab_prerelease(self):
+        lookup = {
+            0: {},
+            1: {},
+            2: {},
+            3: {
+                normalize_name("Feather-Decked Terminal"): {
+                    "name_ru": "Feather-Decked Terminal",
+                    "name_en": "Feather-Decked Terminal",
+                    "type": "WEAPON",
+                    "rarity": "S",
+                },
+            },
+        }
+        v92_list = [
+            {
+                "iInfoId": 200001,
+                "dtStartTime": "2026-12-24 11:00:00",
+                "sTitle": "v9.2 Alone in the Vast Beyond Update Announcement",
+            }
+        ]
+        v92_detail = {
+            "dtStartTime": "2026-12-24 11:00:00",
+            "sContent": (
+                "<p>Welcome to v9.2: Alone in the Vast Beyond (DEC 24 ~ FEB 18)!</p>"
+                "<p>★ New AstralOp Vita debuts!</p>"
+                '<p>Divine Key "Feather-Decked Terminal" will be available in Equipment Supply.</p>'
+            ),
+        }
+        with mock.patch.object(official_banners_parser, "fetch_content_list", return_value=v92_list), \
+             mock.patch.object(official_banners_parser, "fetch_content_detail", return_value=v92_detail), \
+             mock.patch.object(official_banners_parser, "fetch_hi3_hoyolab_posts", return_value=[]):
+            banners, patches = official_banners_parser.parse_hi3_data(lookup)
+
+        self.assertEqual(
+            patches["9.2"],
+            {"start_date": "2026-12-24", "end_date": "2027-02-18", "title": "Alone in the Vast Beyond"},
+        )
+        self.assertEqual(len(banners), 1)
+        self.assertEqual(banners[0]["id"], "hi3_weapon_9_2_1")
+        self.assertEqual(banners[0]["featured_five_stars_en"], ["Feather-Decked Terminal"])
+
+        v91_list = [
+            {
+                "iInfoId": 166943,
+                "dtStartTime": "2026-10-22 11:00:00",
+                "sTitle": "v9.1 A New Page in Time Update Announcement",
+            }
+        ]
+        v91_detail = {
+            "dtStartTime": "2026-10-22 11:00:00",
+            "sContent": "<p>Welcome to v9.1 (OCT 22 ~ DEC 24)!</p>",
+        }
+        hoyolab_list = [
+            {
+                "post": {
+                    "post_id": "47821414",
+                    "subject": "v9.2 Maintenance Announcement and New Events Preview",
+                    "created_at": 1797600000,
+                }
+            }
+        ]
+        hoyolab_post = {
+            "created_at": 1797600000,
+            "content": (
+                "Hyperion will undergo server maintenance from 10:00 to 16:00, DEC 24 (UTC+8). "
+                "Hyperion will be updated to v9.2 Alone in the Vast Beyond after the maintenance."
+            ),
+        }
+        with mock.patch.object(official_banners_parser, "fetch_content_list", return_value=v91_list), \
+             mock.patch.object(official_banners_parser, "fetch_content_detail", return_value=v91_detail), \
+             mock.patch.object(official_banners_parser, "fetch_hi3_hoyolab_posts", return_value=hoyolab_list), \
+             mock.patch.object(official_banners_parser, "fetch_hi3_hoyolab_post", return_value=hoyolab_post):
+            banners_pre, patches_pre = official_banners_parser.parse_hi3_data(lookup)
+
+        self.assertEqual(banners_pre, [])
+        self.assertIn("9.1", patches_pre)
+        self.assertEqual(
+            patches_pre["9.2"],
+            {"start_date": "2026-12-24", "end_date": "", "title": "Alone in the Vast Beyond"},
+        )
+
     def test_ennead_zzz_wengines_and_filtering(self):
         lookup = {
             0: {},

@@ -84,6 +84,12 @@ HSR_ARTICLE = "https://www.hoyolab.com/article/{id}"
 HI3_APP = "5fcd2aa439ca4aea"
 HI3_CHANNEL = "514"
 HI3_SITE = "https://honkaiimpact3.hoyoverse.com/global/en/news/detail/{id}"
+HI3_HOYOLAB_INFO_LIST = (
+    "https://bbs-api-os.hoyolab.com/community/post/wapi/getNewsList"
+    "?gids=1&type=3&page_size=30&client_type=4"
+)
+HI3_HOYOLAB_POST = "https://bbs-api-os.hoyolab.com/community/post/wapi/getPostFull"
+HI3_ARTICLE = "https://www.hoyolab.com/article/{id}"
 
 GENSHIN_SITE = "https://genshin.hoyoverse.com/en/news"
 GENSHIN_DETAIL = "https://genshin.hoyoverse.com/en/news/detail/{id}"
@@ -1497,6 +1503,47 @@ HI3_FEATURED_WEAPON_RE = re.compile(
     r"(?=\s+and\s+|\s+with\s+|\s+(?:have|will|are|is)\b|[.,;])",
     re.IGNORECASE,
 )
+HI3_DIVINE_KEY_RE = re.compile(
+    r'Divine\s+Key\s+[“"«]([^”"»]+)[”"»]',
+    re.IGNORECASE,
+)
+HI3_MAINT_DATE_RE = re.compile(
+    r"maintenance\s+from\s+[^.;]{0,60}?\b([A-Z]{3})\s+(\d{1,2})(?:,?\s*(\d{4}))?",
+    re.IGNORECASE,
+)
+HI3_MAINT_TITLE_RE = re.compile(
+    r"v\d+\.\d+\s+[“\"«]?([^\"”»!]+?)[”\"»]?\s+(?:after\s+the\s+maintenance|is\s+coming\s+soon)",
+    re.IGNORECASE,
+)
+
+
+def _version_tuple(version: str) -> Tuple[int, ...]:
+    try:
+        return tuple(int(part) for part in str(version).split("."))
+    except ValueError:
+        return (0,)
+
+
+def _extract_hi3_patch_title(title: str) -> str:
+    match = re.search(
+        r"v\d+\.\d+\s+(.+?)\s+Update Announcement",
+        title or "",
+        re.IGNORECASE,
+    )
+    if not match:
+        return ""
+    return match.group(1).strip().strip('"\'“”«»')
+
+
+def fetch_hi3_hoyolab_posts(lang: str = "en-us") -> List[Dict[str, Any]]:
+    payload = fetch_json(HI3_HOYOLAB_INFO_LIST, lang=lang)
+    return (payload.get("data", {}) or {}).get("list", []) or []
+
+
+def fetch_hi3_hoyolab_post(post_id: str, lang: str = "en-us") -> Dict[str, Any]:
+    url = f"{HI3_HOYOLAB_POST}?post_id={post_id}"
+    payload = fetch_json(url, lang=lang)
+    return ((payload.get("data", {}) or {}).get("post", {}) or {}).get("post", {}) or {}
 
 
 def extract_hi3_weapons_by_rarity(
@@ -1506,9 +1553,11 @@ def extract_hi3_weapons_by_rarity(
     idx = content.lower().find("equipment supply")
     if idx == -1:
         return [], []
-    raw_snippet = content[idx:idx + 600]
-    tail_split = re.split(r"\s+(?:★|\d+\.\s+[A-Z])", raw_snippet[30:], maxsplit=1)
-    snippet = raw_snippet[:30] + tail_split[0]
+    start = max(0, idx - 160)
+    raw_snippet = content[start:idx + 600]
+    offset = idx - start + 30
+    tail_split = re.split(r"\s+(?:★|\d+\.\s+[A-Z])", raw_snippet[offset:], maxsplit=1)
+    snippet = raw_snippet[:offset] + tail_split[0]
 
     s_weapons: List[str] = []
     a_weapons: List[str] = []
@@ -1544,7 +1593,7 @@ def extract_hi3_weapons_by_rarity(
     for match_name in sorted(catalog_matches, key=len, reverse=True):
         _add_weapon(match_name)
 
-    for pattern in (HI3_RECOMMENDED_WEAPON_RE, HI3_FEATURED_WEAPON_RE):
+    for pattern in (HI3_RECOMMENDED_WEAPON_RE, HI3_FEATURED_WEAPON_RE, HI3_DIVINE_KEY_RE):
         for raw_match in pattern.findall(snippet):
             _add_weapon(raw_match)
 
@@ -1595,6 +1644,13 @@ def parse_hi3_data(
         if not start_date or not end_date:
             continue
 
+        patch_title = _extract_hi3_patch_title(title)
+        patches[version] = {
+            "start_date": start_date,
+            "end_date": end_date,
+            "title": patch_title,
+        }
+
         suits = []
         for name in re.findall(
             r"New (?:IMG-type )?S-rank Battlesuit\s+([^<]+)",
@@ -1612,32 +1668,79 @@ def parse_hi3_data(
                     name = " ".join(words[:half])
                 if name not in suits:
                     suits.append(name)
-        if not suits:
-            continue
 
-        banner = make_banner(
-            3, version, 1, start_date, end_date,
-            suits, [],
-            HI3_SITE.format(id=content_id), content_id, catalog_lookup,
-            catalog_path=catalog_path,
-        )
-        if banner:
-            banners.append(banner)
-            patches[version] = {"start_date": start_date, "end_date": end_date}
-            hi3_five_weapons, hi3_four_weapons = extract_hi3_weapons_by_rarity(
-                content, catalog_lookup.get(3, {})
+        if suits:
+            banner = make_banner(
+                3, version, 1, start_date, end_date,
+                suits, [],
+                HI3_SITE.format(id=content_id), content_id, catalog_lookup,
+                catalog_path=catalog_path,
             )
-            if hi3_five_weapons:
-                wb = make_banner(
-                    3, version, 1, start_date, end_date,
-                    hi3_five_weapons, hi3_four_weapons,
-                    HI3_SITE.format(id=content_id), content_id, catalog_lookup,
-                    catalog_path=catalog_path,
-                    banner_type="WEAPON",
-                )
-                if wb:
-                    banners.append(wb)
+            if banner:
+                banners.append(banner)
+
+        hi3_five_weapons, hi3_four_weapons = extract_hi3_weapons_by_rarity(
+            content, catalog_lookup.get(3, {})
+        )
+        if hi3_five_weapons:
+            wb = make_banner(
+                3, version, 1, start_date, end_date,
+                hi3_five_weapons, hi3_four_weapons,
+                HI3_SITE.format(id=content_id), content_id, catalog_lookup,
+                catalog_path=catalog_path,
+                banner_type="WEAPON",
+            )
+            if wb:
+                banners.append(wb)
+        break
+
+    latest_ver = max((_version_tuple(v) for v in patches), default=(0,))
+    try:
+        for entry in fetch_hi3_hoyolab_posts("en-us"):
+            post_meta = entry.get("post") or {}
+            subject = post_meta.get("subject") or ""
+            maint_match = re.search(
+                r"v(\d+\.\d+)\s+Maintenance Announcement",
+                subject,
+                re.IGNORECASE,
+            )
+            if not maint_match:
+                continue
+            version = maint_match.group(1)
+            if _version_tuple(version) <= latest_ver or version in patches:
+                continue
+            post_id = str(post_meta.get("post_id") or "")
+            if not post_id:
+                continue
+            post = fetch_hi3_hoyolab_post(post_id, "en-us")
+            text = extract_hoyolab_text(post)
+            if not text:
+                continue
+            created_ts = post.get("created_at") or post_meta.get("created_at")
+            post_dt = (
+                datetime.fromtimestamp(int(created_ts), tz=timezone.utc)
+                if created_ts
+                else datetime.now(timezone.utc)
+            )
+            date_match = HI3_MAINT_DATE_RE.search(text)
+            if not date_match:
+                continue
+            year = int(date_match.group(3)) if date_match.group(3) else post_dt.year
+            start_date = parse_month_day(date_match.group(1), date_match.group(2), year)
+            if start_date and not date_match.group(3) and start_date < post_dt.strftime("%Y-%m-%d"):
+                start_date = parse_month_day(date_match.group(1), date_match.group(2), year + 1)
+            if not start_date:
+                continue
+            title_match = HI3_MAINT_TITLE_RE.search(text)
+            patch_title = title_match.group(1).strip().strip('"\'“”«»') if title_match else ""
+            patches[version] = {
+                "start_date": start_date,
+                "end_date": "",
+                "title": patch_title,
+            }
             break
+    except Exception as error:
+        print(f"[OfficialParser] HI3 HoYoLAB pre-release lookup failed: {error}")
 
     return banners, patches
 

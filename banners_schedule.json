@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-21T14:32:37Z",
+  "updated_at": "2026-12-23T05:20:53Z",
   "games": [
     {
       "game_type": 0,
@@ -3727,6 +3727,12 @@
       "game_type": 1,
       "patches": [
         {
+          "version": "4.8",
+          "title": "",
+          "start_date": "2026-12-23",
+          "end_date": "2027-02-01"
+        },
+        {
           "version": "4.7",
           "title": "Now, Lay Laughter to All Stars",
           "start_date": "2026-11-11",
@@ -5811,7 +5817,7 @@
           "phase": 2,
           "start_date": "2026-12-02",
           "end_date": "2026-12-22",
-          "status": "CURRENT",
+          "status": "EXPIRED",
           "featured_five_stars_ru": [
             "Ахерон",
             "Пожиратель Луны",
@@ -5847,7 +5853,7 @@
           "phase": 1,
           "start_date": "2026-12-23",
           "end_date": "2027-01-13",
-          "status": "ANNOUNCED",
+          "status": "CURRENT",
           "featured_five_stars_ru": [
             "Зарянка: Яснопея"
           ],
@@ -5864,11 +5870,11 @@
             "Pela",
             "Hanya"
           ],
-          "source_url": "https://api.ennead.cc/mihoyo/starrail/calendar",
-          "source_id": "107",
-          "source_type": "trusted_api",
+          "source_url": "https://www.hoyolab.com/article/47904098",
+          "source_id": "47904098",
+          "source_type": "official",
           "verification_status": "verified",
-          "verified_at": "2026-12-11T23:36:40Z"
+          "verified_at": "2026-12-23T05:20:31Z"
         },
         {
           "id": "hsr_4_8_collab",
@@ -5877,7 +5883,7 @@
           "phase": 1,
           "start_date": "2026-12-23",
           "end_date": "2027-01-31",
-          "status": "ANNOUNCED",
+          "status": "CURRENT",
           "featured_five_stars_ru": [
             "Эллен",
             "Астра Яо"

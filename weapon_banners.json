@@ -5852,7 +5852,7 @@
           "phase": 2,
           "start_date": "2026-12-02",
           "end_date": "2026-12-22",
-          "status": "CURRENT",
+          "status": "EXPIRED",
           "featured_five_stars_ru": [
             "Когда раздаётся первое «аха»",
             "Вдоль уходящего берега",
@@ -5880,6 +5880,40 @@
           "source_type": "official",
           "verification_status": "verified",
           "verified_at": "2026-12-01T14:13:50Z"
+        },
+        {
+          "id": "hsr_weapon_4_8_1",
+          "type": "WEAPON",
+          "version": "4.8",
+          "phase": 1,
+          "start_date": "2026-12-23",
+          "end_date": "2027-01-13",
+          "status": "CURRENT",
+          "featured_five_stars_ru": [
+            "No Shifts on Rainy Days",
+            "Shine Bright Like Her",
+            "Встань и пой"
+          ],
+          "featured_five_stars_en": [
+            "No Shifts on Rainy Days",
+            "Shine Bright Like Her",
+            "Rise and Sing"
+          ],
+          "featured_four_stars_ru": [
+            "Пусть мир не стихает",
+            "Решимость блестит подобно жемчужинам пота",
+            "Концерт для двоих"
+          ],
+          "featured_four_stars_en": [
+            "Make the World Clamor",
+            "Resolution Shines As Pearls of Sweat",
+            "Concert for Two"
+          ],
+          "source_url": "https://www.hoyolab.com/article/47904098",
+          "source_id": "47904098",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2026-12-23T05:20:31Z"
         }
       ]
     },
@@ -7242,5 +7276,5 @@
       ]
     }
   ],
-  "updated_at": "2026-12-16T05:20:42Z"
+  "updated_at": "2026-12-23T05:20:53Z"
 }

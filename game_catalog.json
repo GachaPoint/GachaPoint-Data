@@ -6315,6 +6315,28 @@
             "Астра Яо",
             "Astra Yao"
           ]
+        },
+        {
+          "name_ru": "No Shifts on Rainy Days",
+          "name_en": "No Shifts on Rainy Days",
+          "rarity": "5★",
+          "type": "WEAPON",
+          "is_standard": false,
+          "icon_path": "avatars/1/weapons/no_shifts_on_rainy_days.png",
+          "aliases": [
+            "No Shifts on Rainy Days"
+          ]
+        },
+        {
+          "name_ru": "Shine Bright Like Her",
+          "name_en": "Shine Bright Like Her",
+          "rarity": "5★",
+          "type": "WEAPON",
+          "is_standard": false,
+          "icon_path": "avatars/1/weapons/shine_bright_like_her.png",
+          "aliases": [
+            "Shine Bright Like Her"
+          ]
         }
       ]
     },

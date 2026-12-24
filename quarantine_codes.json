@@ -1,5 +1,28 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-20T09:24:58Z",
-  "codes": []
+  "updated_at": "2026-12-24T18:25:11Z",
+  "codes": [
+    {
+      "id": "scraped_2_sunbringerbangboo34",
+      "game_type": 2,
+      "code": "SUNBRINGERBANGBOO34",
+      "rewards_description_ru": "50 Полихромов",
+      "rewards_description_en": "50 Polychromes",
+      "reward_types": [
+        "POLYCHROME"
+      ],
+      "status": "ACTIVE",
+      "expires_at": null,
+      "expiry_confidence": "unknown",
+      "created_at": "2026-12-19T12:00:00Z",
+      "source_url": "https://zenless-zone-zero.fandom.com/wiki/Redemption_Code",
+      "source_type": "community",
+      "verification_status": "unverified",
+      "is_stream": false,
+      "is_active": true,
+      "quarantine_reason": "official_source_not_found",
+      "last_checked_at": "2026-12-24T18:23:37Z",
+      "last_notified_at": "2026-12-24T18:23:37Z"
+    }
+  ]
 }

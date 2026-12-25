@@ -7258,7 +7258,7 @@
           "phase": 1,
           "start_date": "2026-10-22",
           "end_date": "2026-12-24",
-          "status": "CURRENT",
+          "status": "EXPIRED",
           "featured_five_stars_ru": [
             "Key of Mirroring"
           ],
@@ -7276,5 +7276,5 @@
       ]
     }
   ],
-  "updated_at": "2026-12-23T05:20:53Z"
+  "updated_at": "2026-12-25T05:20:45Z"
 }

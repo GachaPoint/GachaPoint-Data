@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T12:24:54Z",
+  "updated_at": "2026-12-25T15:25:12Z",
   "codes": [
     {
       "id": "scraped_2_sunbringerbangboo34",
@@ -22,7 +22,7 @@
       "is_active": true,
       "quarantine_reason": "official_source_not_found",
       "last_notified_at": "2026-12-24T18:23:37Z",
-      "last_checked_at": "2026-12-25T12:23:36Z"
+      "last_checked_at": "2026-12-25T15:23:51Z"
     }
   ]
 }

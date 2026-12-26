@@ -3741,25 +3741,27 @@
           ]
         },
         {
-          "name_ru": "Silverdawn",
+          "name_ru": "Серебряный рассвет",
           "name_en": "Silverdawn",
           "rarity": "5★",
           "type": "WEAPON",
           "is_standard": false,
           "icon_path": "avatars/0/weapons/silverdawn.png",
           "aliases": [
-            "Silverdawn"
+            "Silverdawn",
+            "Серебряный рассвет"
           ]
         },
         {
-          "name_ru": "Torrents of Spring",
+          "name_ru": "Вешнее половодье",
           "name_en": "Torrents of Spring",
           "rarity": "5★",
           "type": "WEAPON",
           "is_standard": false,
           "icon_path": "avatars/0/weapons/torrents_of_spring.png",
           "aliases": [
-            "Torrents of Spring"
+            "Torrents of Spring",
+            "Вешнее половодье"
           ]
         }
       ]
@@ -6317,25 +6319,27 @@
           ]
         },
         {
-          "name_ru": "No Shifts on Rainy Days",
+          "name_ru": "Никаких смен в дождь",
           "name_en": "No Shifts on Rainy Days",
           "rarity": "5★",
           "type": "WEAPON",
           "is_standard": false,
           "icon_path": "avatars/1/weapons/no_shifts_on_rainy_days.png",
           "aliases": [
-            "No Shifts on Rainy Days"
+            "No Shifts on Rainy Days",
+            "Никаких смен в дождь"
           ]
         },
         {
-          "name_ru": "Shine Bright Like Her",
+          "name_ru": "Сияй как она",
           "name_en": "Shine Bright Like Her",
           "rarity": "5★",
           "type": "WEAPON",
           "is_standard": false,
           "icon_path": "avatars/1/weapons/shine_bright_like_her.png",
           "aliases": [
-            "Shine Bright Like Her"
+            "Shine Bright Like Her",
+            "Сияй как она"
           ]
         }
       ]

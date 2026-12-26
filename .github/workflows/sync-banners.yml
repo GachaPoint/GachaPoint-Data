@@ -33,6 +33,12 @@ jobs:
           set -euo pipefail
           python -m pip install -r requirements.txt
 
+      - name: Sync weapons localization and icons
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m scripts.tools.sync_weapons_catalog --games 0 1 2 --update-only
+
       - name: Run banners sync
         shell: bash
         env:

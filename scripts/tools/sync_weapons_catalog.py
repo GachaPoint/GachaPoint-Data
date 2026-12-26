@@ -32,27 +32,37 @@ def _mirror_catalog(catalog: dict):
             f.write("\n")
 
 
-def sync_catalog(sync_icons: bool = True):
+def sync_catalog(
+    sync_icons: bool = True,
+    games: list = None,
+    update_only: bool = False,
+):
+    target_games = set(games if games is not None else [0, 1, 2, 3])
     with open(CATALOG_PATH, "r", encoding="utf-8-sig") as f:
         catalog = json.load(f)
 
-    try:
-        zzz_fandom_ru = fetch_fandom_langlinks("zenless-zone-zero.fandom.com", "Category:W-Engines")
-    except Exception as err:
-        print(f"[Warning] Failed to load ZZZ Fandom langlinks: {err}")
-        zzz_fandom_ru = {}
+    zzz_fandom_ru = {}
+    if 2 in target_games:
+        try:
+            zzz_fandom_ru = fetch_fandom_langlinks("zenless-zone-zero.fandom.com", "Category:W-Engines")
+        except Exception as err:
+            print(f"[Warning] Failed to load ZZZ Fandom langlinks: {err}")
 
-    try:
-        hi3_fandom_ru = fetch_fandom_langlinks("honkaiimpact3.fandom.com", "Category:Weapons")
-    except Exception as err:
-        print(f"[Warning] Failed to load HI3 Fandom langlinks: {err}")
-        hi3_fandom_ru = {}
+    hi3_fandom_ru = {}
+    if 3 in target_games:
+        try:
+            hi3_fandom_ru = fetch_fandom_langlinks("honkaiimpact3.fandom.com", "Category:Weapons")
+        except Exception as err:
+            print(f"[Warning] Failed to load HI3 Fandom langlinks: {err}")
 
-    sources = {
-        0: fetch_hoyowiki_catalog_entries(0, "WEAPON"),
-        1: fetch_hoyowiki_catalog_entries(1, "WEAPON"),
-        2: fetch_hoyowiki_catalog_entries(2, "WEAPON"),
-    }
+    sources = {}
+    for gt in (0, 1, 2):
+        if gt not in target_games:
+            continue
+        try:
+            sources[gt] = fetch_hoyowiki_catalog_entries(gt, "WEAPON")
+        except Exception as err:
+            print(f"[Warning] Failed to load HoYoWiki weapons for game {gt}: {err}")
 
     added_count = 0
     updated_ru_count = 0
@@ -60,6 +70,8 @@ def sync_catalog(sync_icons: bool = True):
 
     for g in catalog.get("games", []):
         gt = int(g.get("game_type", 0))
+        if gt not in target_games:
+            continue
         items = g.setdefault("items", [])
 
         if gt in sources:
@@ -91,7 +103,7 @@ def sync_catalog(sync_icons: bool = True):
                             updated_ru_count += 1
                     continue
 
-                if ru_name.lower() in used_ru:
+                if update_only or ru_name.lower() in used_ru:
                     continue
                 new_item = {
                     "name_ru": ru_name,
@@ -197,5 +209,11 @@ def sync_catalog(sync_icons: bool = True):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Sync weapons localization and icons into game_catalog.json")
     parser.add_argument("--skip-icons", action="store_true", help="Skip downloading missing weapon icons")
+    parser.add_argument("--games", type=int, nargs="+", default=[0, 1, 2, 3], choices=[0, 1, 2, 3], help="Game types to sync")
+    parser.add_argument("--update-only", action="store_true", help="Only update localization and icons for existing items")
     args = parser.parse_args()
-    sync_catalog(sync_icons=not args.skip_icons)
+    sync_catalog(
+        sync_icons=not args.skip_icons,
+        games=args.games,
+        update_only=args.update_only,
+    )

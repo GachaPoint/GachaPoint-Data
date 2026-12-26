@@ -13089,6 +13089,17 @@
           "aliases": [
             "Feather-Decked Terminal"
           ]
+        },
+        {
+          "name_ru": "Vita (AstralOp)",
+          "name_en": "Vita (AstralOp)",
+          "rarity": "S",
+          "type": "ASTRAL_OP",
+          "is_standard": false,
+          "icon_path": "avatars/3/astral_ops/vita_(astralop).png",
+          "aliases": [
+            "Vita (AstralOp)"
+          ]
         }
       ]
     }

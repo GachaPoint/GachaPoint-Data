@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-26T12:27:53Z",
+  "updated_at": "2026-12-26T12:36:33Z",
   "games": [
     {
       "game_type": 0,
@@ -9457,6 +9457,28 @@
           "source_type": "official",
           "verification_status": "verified",
           "verified_at": "2026-11-09T11:41:46Z"
+        },
+        {
+          "id": "hi3_9_2_1",
+          "type": "CHARACTER",
+          "version": "9.2",
+          "phase": 1,
+          "start_date": "2026-12-24",
+          "end_date": "2027-02-25",
+          "status": "CURRENT",
+          "featured_five_stars_ru": [
+            "Vita (AstralOp)"
+          ],
+          "featured_five_stars_en": [
+            "Vita (AstralOp)"
+          ],
+          "featured_four_stars_ru": [],
+          "featured_four_stars_en": [],
+          "source_url": "https://honkaiimpact3.hoyoverse.com/global/en/news/detail/168463",
+          "source_id": "168463",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2026-12-26T12:36:14Z"
         }
       ]
     }

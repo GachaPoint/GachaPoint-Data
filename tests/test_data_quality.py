@@ -517,6 +517,8 @@ class Stage1ValidationTests(unittest.TestCase):
         tall_splash = Image.new("RGBA", (200, 320), (255, 255, 255, 255))
         with self.assertRaises(ValueError):
             wiki_assets.format_avatar_image(tall_splash, item_type="CHARACTER", source_url="test://tall")
+        with self.assertRaises(ValueError):
+            wiki_assets.format_avatar_image(tall_splash, item_type="ASTRAL_OP", source_url="test://tall_astral")
 
         wide_banner = Image.new("RGBA", (320, 200), (255, 255, 255, 255))
         with self.assertRaises(ValueError):

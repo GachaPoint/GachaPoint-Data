@@ -232,9 +232,9 @@ def fandom_image_candidates(game_type: int, item_type: str, name_en: str) -> Lis
             return [f"File:W-Engine {clean} Icon.png", f"File:W-Engine {clean}.png", f"File:{clean} Icon.png"]
     elif game_type == 3:
         if item_type == "CHARACTER":
-            return [f"File:{clean} (Icon).png", f"File:{clean} (Bust).png", f"File:{clean}.png"]
+            return [f"File:{clean} (Icon).png", f"File:{clean} (Bust).png"]
         if item_type in ("BANGBOO", "ELF", "ASTRAL_OP"):
-            return [f"File:{clean} (Icon).png", f"File:{clean}.png"]
+            return [f"File:{clean} (Icon).png"]
         if item_type == "WEAPON":
             variants = list(dict.fromkeys([clean, clean.replace(":", " -"), clean.replace(":", "")]))
             candidates: List[str] = []
@@ -585,7 +585,7 @@ def format_avatar_image(
     from PIL import Image, ImageOps
 
     rgba = im.convert("RGBA")
-    if item_type == "CHARACTER":
+    if item_type in ("CHARACTER", "ASTRAL_OP", "ELF", "BANGBOO"):
         bbox = rgba.getchannel("A").getbbox()
         if not bbox:
             raise ValueError(f"Rejected empty transparent image from {source_url}")

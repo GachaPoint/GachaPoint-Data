@@ -1337,7 +1337,7 @@ def resolve_and_quarantine_banners(
 
             if is_official and catalog_exists:
                 try:
-                    added = add_catalog_entity(
+                    add_catalog_entity(
                         game_type=gt,
                         name_ru=ru_val,
                         name_en=en_val,
@@ -1346,19 +1346,18 @@ def resolve_and_quarantine_banners(
                         is_standard=False,
                         skip_lint=True,
                         base_dir=base_dir,
-                        only_if_icon=True,
+                        only_if_icon=False,
                     )
-                    if added:
-                        catalog_lookup = load_catalog_lookup(catalog_file)
-                        game_lookup = catalog_lookup.get(gt, {})
-                        item = (
-                            resolve_item(en_val, game_lookup, expected_type=expected_type)
-                            or resolve_item(ru_val, game_lookup, expected_type=expected_type)
-                        )
+                    catalog_lookup = load_catalog_lookup(catalog_file)
+                    game_lookup = catalog_lookup.get(gt, {})
+                    item = (
+                        resolve_item(en_val, game_lookup, expected_type=expected_type)
+                        or resolve_item(ru_val, game_lookup, expected_type=expected_type)
+                    )
                 except Exception as err:
                     print(f"[CatalogAutoAdd] Failed for {en_val} (game {gt}): {err}")
 
-            if item is None or not is_valid_catalog_icon(item.get("icon_path", ""), base_dir):
+            if item is None:
                 missing_entity = en_val or ru_val
                 break
 

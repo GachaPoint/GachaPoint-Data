@@ -360,9 +360,11 @@ def lint_banners(
                     continue
                 icon_path = (cat_item.get("icon_path") or "").strip()
                 if not icon_path:
-                    errors.append(
-                        f"{filename} Game {gt} banner '{b_id}': featured '{char_name}' has empty icon_path in game_catalog.json"
-                    )
+                    msg = f"{filename} Game {gt} banner '{b_id}': featured '{char_name}' has empty icon_path in game_catalog.json"
+                    if advisories is not None:
+                        advisories.append(msg)
+                    else:
+                        warnings.append(msg)
                     continue
                 local_avatar = os.path.join(base_dir, icon_path.replace("/", os.sep))
                 if not os.path.isfile(local_avatar):

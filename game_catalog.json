@@ -13078,6 +13078,17 @@
           "aliases": [
             "Zither's Lament"
           ]
+        },
+        {
+          "name_ru": "Feather-Decked Terminal",
+          "name_en": "Feather-Decked Terminal",
+          "rarity": "S",
+          "type": "WEAPON",
+          "is_standard": false,
+          "icon_path": "",
+          "aliases": [
+            "Feather-Decked Terminal"
+          ]
         }
       ]
     }

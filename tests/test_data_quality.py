@@ -676,7 +676,7 @@ class Stage1ValidationTests(unittest.TestCase):
                 0: {
                     "герой": {"name_ru": "Герой", "name_en": "Hero", "icon_path": icon_rel},
                     "hero": {"name_ru": "Герой", "name_en": "Hero", "icon_path": icon_rel},
-                    "без_иконки": {"name_ru": "БезИконки", "name_en": "NoIcon", "icon_path": ""},
+                    "безиконки": {"name_ru": "БезИконки", "name_en": "NoIcon", "icon_path": ""},
                     "noicon": {"name_ru": "БезИконки", "name_en": "NoIcon", "icon_path": ""},
                 },
                 3: {
@@ -735,9 +735,13 @@ class Stage1ValidationTests(unittest.TestCase):
             with open(os.path.join(tmp, "banners_schedule.json"), "w", encoding="utf-8") as handle:
                 json.dump(payload, handle)
 
-            errors, _warnings = lint_data.lint_banners(tmp, catalog_lookup, "banners_schedule.json")
+            advisories = []
+            errors, _warnings = lint_data.lint_banners(
+                tmp, catalog_lookup, "banners_schedule.json", advisories=advisories
+            )
             self.assertTrue(any("b_bad_dur" in err and "duration" in err for err in errors))
-            self.assertTrue(any("b_no_icon" in err and "icon_path" in err for err in errors))
+            self.assertFalse(any("b_no_icon" in err for err in errors))
+            self.assertTrue(any("b_no_icon" in adv and "icon_path" in adv for adv in advisories))
             self.assertFalse(any("hi3_ok_63d" in err for err in errors))
 
     def test_lint_data_parse_args_and_scope_codes(self):

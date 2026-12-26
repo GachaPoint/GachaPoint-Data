@@ -1550,9 +1550,10 @@ def extract_hi3_weapons_by_rarity(
     content: str,
     hi3_lookup: Dict[str, Dict[str, Any]],
 ) -> Tuple[List[str], List[str]]:
-    idx = content.lower().find("equipment supply")
-    if idx == -1:
+    match = re.search(r"\bequipment supply\b(?!\s+card\b)", content, re.IGNORECASE)
+    if not match:
         return [], []
+    idx = match.start()
     start = max(0, idx - 160)
     raw_snippet = content[start:idx + 600]
     offset = idx - start + 30
@@ -1636,11 +1637,21 @@ def parse_hi3_data(
         if start_year:
             year = int(start_year[:4])
 
-        period = re.search(r"\(([A-Z]{3})\s+(\d{1,2})\s*~\s*([A-Z]{3})\s+(\d{1,2})\)", content)
-        start_date = parse_month_day(period.group(1), period.group(2), year) if period else None
-        end_date = parse_month_day(period.group(3), period.group(4), year) if period else None
-        if start_date and end_date and end_date < start_date:
-            end_date = parse_month_day(period.group(3), period.group(4), year + 1)
+        period = re.search(
+            r"\(([A-Z]{3})\s+(\d{1,2})(?:,\s*(\d{4}))?\s*~\s*([A-Z]{3})\s+(\d{1,2})(?:,\s*(\d{4}))?\)",
+            content,
+            re.IGNORECASE,
+        )
+        if period:
+            start_year_val = int(period.group(3)) if period.group(3) else year
+            end_year_val = int(period.group(6)) if period.group(6) else start_year_val
+            start_date = parse_month_day(period.group(1), period.group(2), start_year_val)
+            end_date = parse_month_day(period.group(4), period.group(5), end_year_val)
+            if start_date and end_date and not period.group(6) and end_date < start_date:
+                end_date = parse_month_day(period.group(4), period.group(5), end_year_val + 1)
+        else:
+            start_date = None
+            end_date = None
         if not start_date or not end_date:
             continue
 

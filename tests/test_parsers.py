@@ -703,9 +703,9 @@ class Stage5BannerParserSnapshotTests(unittest.TestCase):
         v92_detail = {
             "dtStartTime": "2026-12-24 11:00:00",
             "sContent": (
-                "<p>Welcome to v9.2: Alone in the Vast Beyond (DEC 24 ~ FEB 18)!</p>"
-                "<p>★ New AstralOp Vita debuts!</p>"
-                '<p>Divine Key "Feather-Decked Terminal" will be available in Equipment Supply.</p>'
+                "<p>Welcome to v9.2: Alone in the Vast Beyond (DEC 24, 2026 ~ FEB 25, 2027)!</p>"
+                "<p>★ New AstralOp Vita debuts! Grants Equipment Supply Card x2.</p>"
+                '<p>1. Equipment Supply is available! Divine Key "Feather-Decked Terminal" will be available.</p>'
             ),
         }
         with mock.patch.object(official_banners_parser, "fetch_content_list", return_value=v92_list), \
@@ -715,7 +715,7 @@ class Stage5BannerParserSnapshotTests(unittest.TestCase):
 
         self.assertEqual(
             patches["9.2"],
-            {"start_date": "2026-12-24", "end_date": "2027-02-18", "title": "Alone in the Vast Beyond"},
+            {"start_date": "2026-12-24", "end_date": "2027-02-25", "title": "Alone in the Vast Beyond"},
         )
         self.assertEqual(len(banners), 1)
         self.assertEqual(banners[0]["id"], "hi3_weapon_9_2_1")
@@ -1144,6 +1144,36 @@ class GenshinEarlyNewsAndQuarantineTests(unittest.TestCase):
             self.assertEqual([b["id"] for b in resolved], ["genshin_7_3_1"])
             self.assertEqual([b["id"] for b in quarantined], ["genshin_7_3_2"])
             self.assertEqual(quarantined[0]["quarantine_reason"], "missing_catalog_entity:UnknownHero")
+
+            no_icon_banner = {
+                **missing_banner,
+                "id": "genshin_7_3_3",
+                "featured_five_stars_ru": ["NoIconHero"],
+                "featured_five_stars_en": ["NoIconHero"],
+            }
+            def _fake_add_no_icon(**kw):
+                catalog_data["games"][0]["items"].append({
+                    "name_ru": kw["name_ru"],
+                    "name_en": kw["name_en"],
+                    "rarity": kw["rarity"],
+                    "type": kw["item_type"],
+                    "is_standard": False,
+                    "icon_path": "",
+                    "aliases": [kw["name_en"]],
+                })
+                with open(catalog_path, "w", encoding="utf-8") as cf:
+                    json.dump(catalog_data, cf, ensure_ascii=False)
+                return False
+
+            with mock.patch(
+                "scripts.sync.sync_promocodes.add_catalog_entity",
+                side_effect=_fake_add_no_icon,
+            ):
+                resolved_no_icon, quarantined_no_icon, _ = resolve_and_quarantine_banners(
+                    [no_icon_banner], tmpdir, catalog_path
+                )
+            self.assertEqual([b["id"] for b in resolved_no_icon], ["genshin_7_3_3"])
+            self.assertEqual(quarantined_no_icon, [])
 
             banners_schedule_path = os.path.join(tmpdir, "banners_schedule.json")
             with open(banners_schedule_path, "w", encoding="utf-8") as f:

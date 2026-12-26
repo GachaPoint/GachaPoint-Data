@@ -1262,11 +1262,27 @@ def is_valid_catalog_icon(icon_path: str, base_dir: str) -> bool:
         return False
 
 
+def _banner_entity_type(
+    game_type: int,
+    default_type: str,
+    en_name: str,
+    ru_name: str,
+) -> str:
+    if (
+        game_type == 3
+        and default_type != "WEAPON"
+        and ("(astralop)" in (en_name or "").lower() or (ru_name or "").strip().lower().startswith("оператор:"))
+    ):
+        return "ASTRAL_OP"
+    return default_type
+
+
 def _refresh_banner_localized_names(
     banner: Dict[str, Any],
     game_lookup: Dict[str, Dict[str, Any]],
     expected_type: str,
 ) -> None:
+    gt = int(banner.get("game_type", 0))
     for ru_key, en_key in (
         ("featured_five_stars_ru", "featured_five_stars_en"),
         ("featured_four_stars_ru", "featured_four_stars_en"),
@@ -1277,9 +1293,10 @@ def _refresh_banner_localized_names(
         new_en: List[str] = []
         for idx, en_name in enumerate(en_list):
             ru_name = ru_list[idx] if idx < len(ru_list) else en_name
+            entity_type = _banner_entity_type(gt, expected_type, en_name, ru_name)
             item = (
-                resolve_item(en_name, game_lookup, expected_type=expected_type)
-                or resolve_item(ru_name, game_lookup, expected_type=expected_type)
+                resolve_item(en_name, game_lookup, expected_type=entity_type)
+                or resolve_item(ru_name, game_lookup, expected_type=entity_type)
             )
             if item:
                 new_ru.append((item.get("name_ru") or item.get("name_en") or ru_name).strip())
@@ -1327,10 +1344,11 @@ def resolve_and_quarantine_banners(
 
         missing_entity: Optional[str] = None
         for ru_val, en_val, rarity in checks:
+            entity_type = _banner_entity_type(gt, expected_type, en_val, ru_val)
             game_lookup = catalog_lookup.get(gt, {})
             item = (
-                resolve_item(en_val, game_lookup, expected_type=expected_type)
-                or resolve_item(ru_val, game_lookup, expected_type=expected_type)
+                resolve_item(en_val, game_lookup, expected_type=entity_type)
+                or resolve_item(ru_val, game_lookup, expected_type=entity_type)
             )
             if item is not None and is_valid_catalog_icon(item.get("icon_path", ""), base_dir):
                 continue
@@ -1342,7 +1360,7 @@ def resolve_and_quarantine_banners(
                         name_ru=ru_val,
                         name_en=en_val,
                         rarity=rarity,
-                        item_type=expected_type,
+                        item_type=entity_type,
                         is_standard=False,
                         skip_lint=True,
                         base_dir=base_dir,
@@ -1351,8 +1369,8 @@ def resolve_and_quarantine_banners(
                     catalog_lookup = load_catalog_lookup(catalog_file)
                     game_lookup = catalog_lookup.get(gt, {})
                     item = (
-                        resolve_item(en_val, game_lookup, expected_type=expected_type)
-                        or resolve_item(ru_val, game_lookup, expected_type=expected_type)
+                        resolve_item(en_val, game_lookup, expected_type=entity_type)
+                        or resolve_item(ru_val, game_lookup, expected_type=entity_type)
                     )
                 except Exception as err:
                     print(f"[CatalogAutoAdd] Failed for {en_val} (game {gt}): {err}")

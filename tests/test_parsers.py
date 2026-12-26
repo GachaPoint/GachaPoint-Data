@@ -717,9 +717,11 @@ class Stage5BannerParserSnapshotTests(unittest.TestCase):
             patches["9.2"],
             {"start_date": "2026-12-24", "end_date": "2027-02-25", "title": "Alone in the Vast Beyond"},
         )
-        self.assertEqual(len(banners), 1)
-        self.assertEqual(banners[0]["id"], "hi3_weapon_9_2_1")
-        self.assertEqual(banners[0]["featured_five_stars_en"], ["Feather-Decked Terminal"])
+        self.assertEqual(len(banners), 2)
+        self.assertEqual(banners[0]["id"], "hi3_9_2_1")
+        self.assertEqual(banners[0]["featured_five_stars_en"], ["Vita (AstralOp)"])
+        self.assertEqual(banners[1]["id"], "hi3_weapon_9_2_1")
+        self.assertEqual(banners[1]["featured_five_stars_en"], ["Feather-Decked Terminal"])
 
         v91_list = [
             {

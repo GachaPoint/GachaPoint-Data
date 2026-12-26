@@ -370,7 +370,12 @@ def _resolve_featured_pairs(
     ex_ru = {normalize_name(x) for x in (exclude_ru or [])}
     ex_en = {normalize_name(x) for x in (exclude_en or [])}
     for name in names:
-        item = resolve_item(name, game_lookup, expected_type=reg_item_type)
+        expected_item_type = (
+            "ASTRAL_OP"
+            if game_type == 3 and reg_item_type != "WEAPON" and "(astralop)" in name.lower()
+            else reg_item_type
+        )
+        item = resolve_item(name, game_lookup, expected_type=expected_item_type)
         if require_four_star:
             if not _is_four_star_item(item):
                 continue
@@ -1679,6 +1684,28 @@ def parse_hi3_data(
                     name = " ".join(words[:half])
                 if name not in suits:
                     suits.append(name)
+        if not suits:
+            astral_raw = re.findall(
+                r"New\s+AstralOp\s*[:：]\s*([^<]+)",
+                raw_content,
+                re.IGNORECASE,
+            )
+            if not astral_raw:
+                astral_raw = re.findall(
+                    r"New\s+AstralOp\s+([A-Z][A-Za-z' -]{1,40}?)(?=\s+(?:is|who|debuts|and|coming)\b|[.,(])",
+                    content,
+                    re.IGNORECASE,
+                )
+            for name in astral_raw:
+                clean_name = re.sub(r"\s*\(AstralOp\)\s*$", "", strip_html(name).strip(), flags=re.IGNORECASE).strip()
+                words = clean_name.split()
+                half = len(words) // 2
+                if half and words[:half] == words[half:]:
+                    clean_name = " ".join(words[:half])
+                if clean_name:
+                    labeled = f"{clean_name} (AstralOp)"
+                    if labeled not in suits:
+                        suits.append(labeled)
 
         if suits:
             banner = make_banner(

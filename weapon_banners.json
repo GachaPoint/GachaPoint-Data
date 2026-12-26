@@ -7272,9 +7272,31 @@
           "source_type": "official",
           "verification_status": "verified",
           "verified_at": "2026-12-01T14:38:05Z"
+        },
+        {
+          "id": "hi3_weapon_9_2_1",
+          "type": "WEAPON",
+          "version": "9.2",
+          "phase": 1,
+          "start_date": "2026-12-24",
+          "end_date": "2027-02-25",
+          "status": "CURRENT",
+          "featured_five_stars_ru": [
+            "Feather-Decked Terminal"
+          ],
+          "featured_five_stars_en": [
+            "Feather-Decked Terminal"
+          ],
+          "featured_four_stars_ru": [],
+          "featured_four_stars_en": [],
+          "source_url": "https://honkaiimpact3.hoyoverse.com/global/en/news/detail/168463",
+          "source_id": "168463",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2026-12-26T12:27:34Z"
         }
       ]
     }
   ],
-  "updated_at": "2026-12-25T05:20:45Z"
+  "updated_at": "2026-12-26T12:27:53Z"
 }

@@ -3901,8 +3901,8 @@
           "end_date": "2027-01-05",
           "status": "CURRENT",
           "featured_five_stars_ru": [
-            "Silverdawn",
-            "Torrents of Spring"
+            "Серебряный рассвет",
+            "Вешнее половодье"
           ],
           "featured_five_stars_en": [
             "Silverdawn",
@@ -5890,8 +5890,8 @@
           "end_date": "2027-01-13",
           "status": "CURRENT",
           "featured_five_stars_ru": [
-            "No Shifts on Rainy Days",
-            "Shine Bright Like Her",
+            "Никаких смен в дождь",
+            "Сияй как она",
             "Встань и пой"
           ],
           "featured_five_stars_en": [
@@ -7298,5 +7298,5 @@
       ]
     }
   ],
-  "updated_at": "2026-12-26T12:27:53Z"
+  "updated_at": "2026-12-27T05:20:59Z"
 }

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-26T12:36:33Z",
+  "updated_at": "2026-12-30T05:20:59Z",
   "games": [
     {
       "game_type": 0,
@@ -7227,13 +7227,15 @@
           "version": "3.4",
           "phase": 2,
           "start_date": "2027-01-01",
-          "end_date": "2027-01-12",
+          "end_date": "2027-01-21",
           "status": "ANNOUNCED",
           "featured_five_stars_ru": [
-            "Элис Таймфилд"
+            "Элис Таймфилд",
+            "Кафка"
           ],
           "featured_five_stars_en": [
-            "Alice Thymefield"
+            "Alice Thymefield",
+            "Kafka"
           ],
           "featured_four_stars_ru": [
             "Пайпер",
@@ -7243,11 +7245,11 @@
             "Piper Wheel",
             "Seth Lowell"
           ],
-          "source_url": "https://api.ennead.cc/mihoyo/zenless/calendar",
-          "source_id": "ennead_zenless_3.4_2",
-          "source_type": "trusted_api",
+          "source_url": "https://zenless.hoyoverse.com/en-us/news/detail/168538",
+          "source_id": "168538",
+          "source_type": "official",
           "verification_status": "verified",
-          "verified_at": "2026-12-02T08:04:53Z"
+          "verified_at": "2026-12-30T05:20:43Z"
         },
         {
           "id": "zzz_3_4_collab",

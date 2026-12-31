@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-31T18:24:55Z",
+  "updated_at": "2026-12-31T21:24:59Z",
   "codes": [
     {
       "id": "scraped_0_genshin2026radio",
@@ -23,8 +23,8 @@
       "is_stream": true,
       "is_active": true,
       "quarantine_reason": "official_source_not_found",
-      "last_checked_at": "2026-12-31T18:23:36Z",
-      "last_notified_at": "2026-12-31T18:23:36Z"
+      "last_notified_at": "2026-12-31T18:23:36Z",
+      "last_checked_at": "2026-12-31T21:23:34Z"
     }
   ]
 }

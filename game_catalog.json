@@ -8556,6 +8556,33 @@
           "aliases": [
             "Stampede Accident"
           ]
+        },
+        {
+          "name_ru": "Сесилия Лорей",
+          "name_en": "Cecilia Lorei",
+          "rarity": "S",
+          "type": "CHARACTER",
+          "is_standard": false,
+          "icon_path": "avatars/2/characters/cecilia_lorei.png",
+          "aliases": [
+            "Сесилия Лорей",
+            "Cecilia Lorei",
+            "Сесилия",
+            "Cecilia"
+          ]
+        },
+        {
+          "name_ru": "Затаённая жемчужина",
+          "name_en": "Lost Pearl of the Ocean's Heart",
+          "rarity": "S",
+          "type": "WEAPON",
+          "is_standard": false,
+          "icon_path": "",
+          "aliases": [
+            "Затаённая жемчужина",
+            "Lost Pearl of the Ocean's Heart",
+            "Seadream Pearl"
+          ]
         }
       ]
     },

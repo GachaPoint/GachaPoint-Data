@@ -1237,6 +1237,82 @@ def _extract_zzz_patch_title(title: str) -> str:
     return match.group(1).strip() if match else ""
 
 
+def _load_zzz_manual_collab_items(catalog_path: Optional[str]) -> Tuple[Dict[str, set], Dict[str, set]]:
+    collab_agents: Dict[str, set] = {}
+    collab_weapons: Dict[str, set] = {}
+    if not catalog_path or not os.path.exists(catalog_path):
+        return collab_agents, collab_weapons
+    manual_path = os.path.join(os.path.dirname(catalog_path), "manual_banners.json")
+    if not os.path.exists(manual_path):
+        return collab_agents, collab_weapons
+    try:
+        with open(manual_path, "r", encoding="utf-8-sig") as mf:
+            m_data = json.load(mf)
+        for mb in m_data.get("banners_schedule", []):
+            if int(mb.get("game_type", 0)) == 2 and (mb.get("type") or "").upper() == "COLLAB":
+                ver = str(mb.get("version") or "").strip()
+                if ver:
+                    target = collab_agents.setdefault(ver, set())
+                    for name in mb.get("featured_five_stars_en") or []:
+                        if name:
+                            target.add(normalize_name(name))
+        for mb in m_data.get("weapon_banners", []):
+            b_id = str(mb.get("id") or "")
+            if int(mb.get("game_type", 0)) == 2 and (
+                (mb.get("type") or "").upper() == "COLLAB" or b_id.endswith("_collab")
+            ):
+                ver = str(mb.get("version") or "").strip()
+                if ver:
+                    target = collab_weapons.setdefault(ver, set())
+                    for name in mb.get("featured_five_stars_en") or []:
+                        if name:
+                            target.add(normalize_name(name))
+    except Exception:
+        pass
+    return collab_agents, collab_weapons
+
+
+def _parse_zzz_channel_windows(
+    content: str,
+    phase: int,
+    collab_agent_names: set,
+    collab_weapon_names: set,
+) -> Optional[List[Tuple[int, str, str, str]]]:
+    pattern = re.compile(
+        r'["\u201c][^"\u201d]+["\u201d]\s+Signal\s+Search\s+Details\s+'
+        r'([\s\S]*?)'
+        r'(?=(?:["\u201c][^"\u201d]+["\u201d]\s+Signal\s+Search\s+Details)|※|Audition\s+Stage\s+Details|$)',
+        re.IGNORECASE,
+    )
+    matches = list(pattern.finditer(content or ""))
+    if len(matches) < 2:
+        return None
+    grouped: Dict[Tuple[str, str], List[str]] = {}
+    for m in matches:
+        block = m.group(1)
+        period = re.search(
+            r"(\d{4}/\d{1,2}/\d{1,2})\s+\d{1,2}:\d{2}.*?[–-]\s*"
+            r"(\d{4}/\d{1,2}/\d{1,2})\s+\d{1,2}:\d{2}",
+            block,
+        )
+        if not period:
+            continue
+        s_dt = parse_date(period.group(1))
+        e_dt = parse_date(period.group(2))
+        if not s_dt or not e_dt:
+            continue
+        agent_names = [normalize_name(n) for n in ZZZ_AGENT_RE.findall(block)]
+        wengine_names = [normalize_name(n) for n in ZZZ_WENGINE_RE.findall(block)]
+        if agent_names and all(n in collab_agent_names for n in agent_names):
+            continue
+        if wengine_names and all(n in collab_weapon_names for n in wengine_names):
+            continue
+        grouped.setdefault((s_dt, e_dt), []).append(block)
+    if not grouped:
+        return []
+    return [(phase, s_dt, e_dt, "\n".join(blocks)) for (s_dt, e_dt), blocks in grouped.items()]
+
+
 def _parse_zzz_phase_windows(content: str, default_start: Optional[str]) -> List[Tuple[int, str, str, str]]:
     phase_sections = list(
         re.finditer(
@@ -1357,6 +1433,7 @@ def parse_zzz_data(
                             patch_starts[ver] = launch_date
 
     banners: List[Dict[str, Any]] = []
+    collab_agents_by_ver, collab_weapons_by_ver = _load_zzz_manual_collab_items(catalog_path)
     for item in items:
         title = item.get("sTitle", "") or ""
         title_lower = title.lower()
@@ -1388,25 +1465,34 @@ def parse_zzz_data(
             if phase_match:
                 phase = 2 if phase_match.group(1).upper() in ("II", "2") else 1
 
-            after_update = re.search(
-                r"After the Version\s+\d+\.\d+\s+Update\s*[–-]\s*"
-                r"(\d{4}/\d{1,2}/\d{1,2})\s+\d{1,2}:\d{2}",
+            channel_windows = _parse_zzz_channel_windows(
                 content,
+                phase,
+                collab_agents_by_ver.get(version or "", set()),
+                collab_weapons_by_ver.get(version or "", set()),
             )
-            if after_update:
-                start_date = default_start
-                end_date = parse_date(after_update.group(1))
+            if channel_windows is not None:
+                phase_windows = channel_windows
             else:
-                period = re.search(
-                    r"(\d{4}/\d{1,2}/\d{1,2})\s+\d{1,2}:\d{2}.*?[–-]\s*"
+                after_update = re.search(
+                    r"After the Version\s+\d+\.\d+\s+Update\s*[–-]\s*"
                     r"(\d{4}/\d{1,2}/\d{1,2})\s+\d{1,2}:\d{2}",
                     content,
                 )
-                start_date = parse_date(period.group(1)) if period else None
-                end_date = parse_date(period.group(2)) if period else None
-            if not start_date or not end_date:
-                continue
-            phase_windows = [(phase, start_date, end_date, content)]
+                if after_update:
+                    start_date = default_start
+                    end_date = parse_date(after_update.group(1))
+                else:
+                    period = re.search(
+                        r"(\d{4}/\d{1,2}/\d{1,2})\s+\d{1,2}:\d{2}.*?[–-]\s*"
+                        r"(\d{4}/\d{1,2}/\d{1,2})\s+\d{1,2}:\d{2}",
+                        content,
+                    )
+                    start_date = parse_date(period.group(1)) if period else None
+                    end_date = parse_date(period.group(2)) if period else None
+                if not start_date or not end_date:
+                    continue
+                phase_windows = [(phase, start_date, end_date, content)]
 
         for phase, start_date, end_date, section_content in phase_windows:
             if not version:
@@ -1419,8 +1505,13 @@ def parse_zzz_data(
             if not version:
                 continue
 
+            ver_collab_agents = collab_agents_by_ver.get(version, set())
+            ver_collab_weapons = collab_weapons_by_ver.get(version, set())
+
             agents = []
             for name in ZZZ_AGENT_RE.findall(section_content):
+                if normalize_name(name) in ver_collab_agents:
+                    continue
                 item_match = resolve_item(name, catalog_lookup.get(2, {}), expected_type="CHARACTER")
                 if item_match and item_match.get("type") != "CHARACTER":
                     continue
@@ -1467,6 +1558,8 @@ def parse_zzz_data(
             five_wengines: List[str] = []
             for w_name in ZZZ_WENGINE_RE.findall(section_content):
                 clean_w = w_name.strip()
+                if normalize_name(clean_w) in ver_collab_weapons:
+                    continue
                 if clean_w and clean_w not in five_wengines:
                     five_wengines.append(clean_w)
             four_wengines: List[str] = []

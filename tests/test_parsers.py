@@ -639,6 +639,91 @@ class Stage5BannerParserSnapshotTests(unittest.TestCase):
         self.assertEqual((banners[0]["phase"], banners[0]["start_date"], banners[0]["end_date"]), (1, "2026-12-02", "2026-12-23"))
         self.assertEqual((banners[1]["phase"], banners[1]["start_date"], banners[1]["end_date"]), (2, "2026-12-23", "2027-01-12"))
 
+    def test_zzz_channel_blocks_exclude_manual_collab_dates(self):
+        lookup = {
+            2: {
+                normalize_name("Kafka"): {"name_en": "Kafka", "name_ru": "Кафка", "type": "CHARACTER", "rarity": "S"},
+                normalize_name("Alice"): {"name_en": "Alice", "name_ru": "Элис Таймфилд", "type": "CHARACTER", "rarity": "S"},
+                normalize_name("Requiem Araneae"): {"name_en": "Requiem Araneae", "name_ru": "Requiem Araneae", "type": "WEAPON", "rarity": "S"},
+                normalize_name("Practiced Perfection"): {"name_en": "Practiced Perfection", "name_ru": "Всесторонняя отточенность", "type": "WEAPON", "rarity": "S"},
+            }
+        }
+        html_content = (
+            '<p>"Final Act\'s Nocturne" Signal Search Details Event Duration: '
+            '2027/01/01 12:00 (server time) – 2027/01/21 14:59 (server time) '
+            'During the event, the reception rate for the limited S-Rank Agent Kafka (Electric - Anomaly) is significantly boosted!</p>'
+            '<p>"Requiem Araneae" Signal Search Details Event Duration: '
+            '2027/01/01 12:00 (server time) – 2027/01/21 14:59 (server time) '
+            'During the event, the reception rate for the limited S-Rank W-Engine Requiem Araneae (Anomaly) is significantly boosted!</p>'
+            '<p>"Sworn to Noble Courage" Signal Search Details Event Duration: '
+            '2027/01/01 12:00 (server time) – 2027/01/12 14:59 (server time) '
+            'During the event, the reception rate for the limited S-Rank Agent Alice (Physical - Anomaly) is significantly boosted!</p>'
+            '<p>"Practiced Perfection" Signal Search Details Event Duration: '
+            '2027/01/01 12:00 (server time) – 2027/01/12 14:59 (server time) '
+            'During the event, the reception rate for the limited S-Rank W-Engine Practiced Perfection (Anomaly) is significantly boosted!</p>'
+            '<p>※ Notice text.</p>'
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            catalog_file = os.path.join(tmpdir, "game_catalog.json")
+            with open(catalog_file, "w", encoding="utf-8") as cf:
+                json.dump({"games": []}, cf)
+            with open(os.path.join(tmpdir, "manual_banners.json"), "w", encoding="utf-8") as mf:
+                json.dump(
+                    {
+                        "banners_schedule": [
+                            {
+                                "id": "zzz_3_4_collab",
+                                "game_type": 2,
+                                "type": "COLLAB",
+                                "version": "3.4",
+                                "phase": 2,
+                                "featured_five_stars_en": ["Kafka"],
+                            }
+                        ],
+                        "weapon_banners": [
+                            {
+                                "id": "zzz_weapon_3_4_collab",
+                                "game_type": 2,
+                                "type": "WEAPON",
+                                "version": "3.4",
+                                "phase": 2,
+                                "featured_five_stars_en": ["Requiem Araneae"],
+                            }
+                        ],
+                    },
+                    mf,
+                )
+
+            def fake_fetch_json(url, lang=None, timeout=10, use_cache=True):
+                if "getContentList" in url:
+                    if "iPage=1" in url:
+                        return {
+                            "data": {
+                                "list": [
+                                    {
+                                        "iInfoId": 168538,
+                                        "dtStartTime": "2026-12-30 05:00:00",
+                                        "sTitle": "V3.4 Limited-Time Channels (Phase II)",
+                                    }
+                                ]
+                            }
+                        }
+                    return {"data": {"list": []}}
+                if "iInfoId=168538" in url:
+                    return {"data": {"sContent": html_content}}
+                return {"data": {}}
+
+            with mock.patch.object(official_banners_parser, "fetch_json", side_effect=fake_fetch_json):
+                banners, _ = parse_zzz_data(lookup, catalog_path=catalog_file)
+
+        self.assertEqual(len(banners), 2)
+        char_banner = next(b for b in banners if b["type"] == "CHARACTER")
+        weapon_banner = next(b for b in banners if b["type"] == "WEAPON")
+        self.assertEqual((char_banner["start_date"], char_banner["end_date"]), ("2027-01-01", "2027-01-12"))
+        self.assertEqual(char_banner["featured_five_stars_en"], ["Alice"])
+        self.assertEqual((weapon_banner["start_date"], weapon_banner["end_date"]), ("2027-01-01", "2027-01-12"))
+        self.assertEqual(weapon_banner["featured_five_stars_en"], ["Practiced Perfection"])
+
     def test_hi3_weapons_extract_new_and_split_s_a_rarities(self):
         lookup = {
             normalize_name("Key of Mirroring"): {"name_en": "Key of Mirroring", "type": "WEAPON", "rarity": "A"},

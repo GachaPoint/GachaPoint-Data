@@ -3927,6 +3927,42 @@
           "source_type": "official",
           "verification_status": "verified",
           "verified_at": "2026-12-14T05:20:42Z"
+        },
+        {
+          "id": "genshin_weapon_7_3_2",
+          "type": "WEAPON",
+          "version": "7.3",
+          "phase": 2,
+          "start_date": "2027-01-05",
+          "end_date": "2027-01-26",
+          "status": "ANNOUNCED",
+          "featured_five_stars_ru": [
+            "Гептада ангела",
+            "Подвиг могучего волка"
+          ],
+          "featured_five_stars_en": [
+            "Angelos' Heptades",
+            "Gest of the Mighty Wolf"
+          ],
+          "featured_four_stars_ru": [
+            "Вспышка во тьме",
+            "Вино и песни",
+            "Охотник во тьме",
+            "Двуручный меч Фавония",
+            "Гроза драконов"
+          ],
+          "featured_four_stars_en": [
+            "The Alley Flash",
+            "Wine and Song",
+            "Alley Hunter",
+            "Favonius Greatsword",
+            "Dragon's Bane"
+          ],
+          "source_url": "https://genshin.hoyoverse.com/en/news/detail/22048",
+          "source_id": "22048",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2027-01-01T11:11:06Z"
         }
       ]
     },
@@ -6928,8 +6964,8 @@
           "version": "3.4",
           "phase": 2,
           "start_date": "2027-01-01",
-          "end_date": "2027-01-21",
-          "status": "ANNOUNCED",
+          "end_date": "2027-01-12",
+          "status": "CURRENT",
           "featured_five_stars_ru": [
             "Gift of Stardust",
             "Requiem Araneae",
@@ -6952,7 +6988,7 @@
           "source_id": "168538",
           "source_type": "official",
           "verification_status": "verified",
-          "verified_at": "2026-12-30T05:20:43Z"
+          "verified_at": "2027-01-01T11:10:22Z"
         },
         {
           "id": "zzz_weapon_3_4_collab",
@@ -6961,7 +6997,7 @@
           "phase": 2,
           "start_date": "2027-01-01",
           "end_date": "2027-01-21",
-          "status": "ANNOUNCED",
+          "status": "CURRENT",
           "featured_five_stars_ru": [
             "Requiem Araneae"
           ],
@@ -7302,5 +7338,5 @@
       ]
     }
   ],
-  "updated_at": "2026-12-30T05:20:59Z"
+  "updated_at": "2027-01-01T11:11:19Z"
 }

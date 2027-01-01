@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T05:20:59Z",
+  "updated_at": "2027-01-01T11:11:19Z",
   "games": [
     {
       "game_type": 0,
@@ -3695,7 +3695,7 @@
           "version": "7.3",
           "phase": 1,
           "start_date": "2026-12-16",
-          "end_date": "2027-01-06",
+          "end_date": "2027-01-05",
           "status": "CURRENT",
           "featured_five_stars_ru": [
             "Даника",
@@ -3720,6 +3720,38 @@
           "source_type": "official",
           "verification_status": "verified",
           "verified_at": "2026-12-14T05:20:42Z"
+        },
+        {
+          "id": "genshin_7_3_2",
+          "type": "CHARACTER",
+          "version": "7.3",
+          "phase": 2,
+          "start_date": "2027-01-05",
+          "end_date": "2027-01-26",
+          "status": "ANNOUNCED",
+          "featured_five_stars_ru": [
+            "Николь Рейн",
+            "Варка"
+          ],
+          "featured_five_stars_en": [
+            "Nicole Reeyn",
+            "Varka"
+          ],
+          "featured_four_stars_ru": [
+            "Прюн",
+            "Тома",
+            "Ноэлль"
+          ],
+          "featured_four_stars_en": [
+            "Prune",
+            "Thoma",
+            "Noelle"
+          ],
+          "source_url": "https://genshin.hoyoverse.com/en/news/detail/22047",
+          "source_id": "22047,22046",
+          "source_type": "official",
+          "verification_status": "verified",
+          "verified_at": "2027-01-01T11:11:06Z"
         }
       ]
     },
@@ -7227,8 +7259,8 @@
           "version": "3.4",
           "phase": 2,
           "start_date": "2027-01-01",
-          "end_date": "2027-01-21",
-          "status": "ANNOUNCED",
+          "end_date": "2027-01-12",
+          "status": "CURRENT",
           "featured_five_stars_ru": [
             "Элис Таймфилд",
             "Кафка"
@@ -7249,7 +7281,7 @@
           "source_id": "168538",
           "source_type": "official",
           "verification_status": "verified",
-          "verified_at": "2026-12-30T05:20:43Z"
+          "verified_at": "2027-01-01T11:10:22Z"
         },
         {
           "id": "zzz_3_4_collab",
@@ -7258,7 +7290,7 @@
           "phase": 2,
           "start_date": "2027-01-01",
           "end_date": "2027-01-21",
-          "status": "ANNOUNCED",
+          "status": "CURRENT",
           "featured_five_stars_ru": [
             "Кафка"
           ],
@@ -7278,6 +7310,36 @@
           "source_type": "manual_in_game",
           "verification_status": "verified",
           "verified_at": "2026-12-03T16:00:00Z"
+        },
+        {
+          "id": "zzz_3_5_1",
+          "type": "CHARACTER",
+          "version": "3.5",
+          "phase": 1,
+          "start_date": "2027-01-13",
+          "end_date": "2027-02-03",
+          "status": "ANNOUNCED",
+          "featured_five_stars_ru": [
+            "Сесилия Лорей",
+            "Вивиан"
+          ],
+          "featured_five_stars_en": [
+            "Cecilia Lorei",
+            "Vivian Banshee"
+          ],
+          "featured_four_stars_ru": [
+            "Антон Иванов",
+            "Корин"
+          ],
+          "featured_four_stars_en": [
+            "Anton Ivanov",
+            "Corin Wickes"
+          ],
+          "source_url": "https://api.ennead.cc/mihoyo/zenless/calendar",
+          "source_id": "ennead_zenless_3.5_1",
+          "source_type": "trusted_api",
+          "verification_status": "verified",
+          "verified_at": "2027-01-01T11:11:14Z"
         }
       ]
     },

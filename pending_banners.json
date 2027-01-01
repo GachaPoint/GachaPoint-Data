@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2027-01-01T11:11:19Z",
+  "updated_at": "2027-01-01T11:14:23Z",
   "banners": [
     {
       "id": "zzz_weapon_3_5_1",
@@ -23,7 +23,7 @@
       "source_id": "ennead_zenless_weapon_3.5_1",
       "source_type": "trusted_api",
       "verification_status": "verified",
-      "verified_at": "2027-01-01T11:11:14Z",
+      "verified_at": "2027-01-01T11:14:23Z",
       "quarantine_reason": "missing_catalog_entity:Silver Spiked Feathers"
     }
   ]

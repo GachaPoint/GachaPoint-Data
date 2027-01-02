@@ -6941,7 +6941,7 @@
           "phase": 1,
           "start_date": "2026-12-02",
           "end_date": "2027-01-01",
-          "status": "CURRENT",
+          "status": "EXPIRED",
           "featured_five_stars_ru": [
             "Огнедышащий мираж",
             "Звёздные переливы"
@@ -7334,5 +7334,5 @@
       ]
     }
   ],
-  "updated_at": "2027-01-01T11:11:19Z"
+  "updated_at": "2027-01-02T05:21:01Z"
 }
